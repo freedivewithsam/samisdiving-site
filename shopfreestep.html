@@ -12,7 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Poppins,-appl
 button,input,select,textarea{font:inherit;color:var(--ink)}
 button{cursor:pointer}
 .wrap{max-width:880px;margin:0 auto;padding:24px 16px 120px}
-h1{margin:0;font-size:30px}.tag{margin:0 0 18px;color:var(--soft)}
+h1{margin:0 0 18px;font-size:30px}.tag{margin:0 0 18px;color:var(--soft)}
 .chips,.opts{display:flex;flex-wrap:wrap;gap:8px}
 .chips{margin-bottom:18px}
 .chip,.opt{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 15px;font-size:13.5px;font-weight:600}
@@ -47,7 +47,6 @@ h1{margin:0;font-size:30px}.tag{margin:0 0 18px;color:var(--soft)}
 <body>
 <main class="wrap">
   <h1>freestep</h1>
-  <p class="tag">Choose your items, then send the order on WhatsApp.</p>
   <div class="chips" id="chips"></div>
   <div class="grid" id="grid"></div>
 </main>
@@ -69,9 +68,9 @@ var PRODUCTS = [
   {"id":"compression socks","name":"Compression socks","cat":"Socks","price":180000,"img":"shopfreestep-img/compression-socks.jpg","labels":["Color","Size",""],"stock":[["Blue","S",""],["Blue","M",""],["Blue","L",""],["Blue","XL",""],["Black","S",""],["Black","M",""],["Black","L",""],["Black","XL",""]],"help":"S 37-39 \u00b7 M 39-41 \u00b7 L 41-43 \u00b7 XL 43-45"},
   {"id":"kaos kaki","name":"Kaos kaki lari","cat":"Socks","price":60000,"img":"shopfreestep-img/kaos-kaki.jpg","labels":["Color","Size",""],"stock":[["Neo","S",""],["Black","M",""],["Red","M",""],["Red","L",""],["Blue","L",""]],"help":"S 37-39 \u00b7 M 40-42 \u00b7 L 43-45"},
   {"id":"calf sleeves","name":"Compression calf sleeves","cat":"Socks","price":180000,"img":"shopfreestep-img/calf-sleeves.jpg","labels":["Color","Size",""],"stock":[["Black","S",""],["Black","M",""]],"help":"Calf circumference: S max 35 cm \u00b7 M max 38 cm"},
-  {"id":"running belt","name":"Running belt","cat":"Accessories","price":null,"img":"shopfreestep-img/running-belt.jpg","labels":["Color","Size",""],"stock":[["Green","M",""],["Green","L",""],["Blue","M",""],["Blue","L",""],["Black","M",""],["Black","L",""]],"help":"Waist: M 74-85 cm \u00b7 L 80-95 cm"},
-  {"id":"insole flat","name":"Insole for flat feet","cat":"Accessories","price":85000,"img":"shopfreestep-img/insole-flat.jpg","labels":["Size","",""],"stock":[["37","",""],["38","",""],["39","",""],["40","",""],["41","",""],["42","",""],["43","",""],["44","",""],["45","",""],["46","",""],["47","",""]]},
-  {"id":"insole normal","name":"Insole normal","cat":"Accessories","price":null,"img":"","labels":["Color","Size","Width"],"stock":[["","39",""]]},
+  {"id":"running belt","name":"Running belt","cat":"Accessories","price":120000,"img":"shopfreestep-img/running-belt.jpg","labels":["Color","Size",""],"stock":[["Green","M",""],["Green","L",""],["Blue","M",""],["Blue","L",""],["Black","M",""],["Black","L",""]],"help":"Waist: M 74-85 cm \u00b7 L 80-95 cm"},
+  {"id":"insole flat","name":"Insole for flat feet","cat":"Accessories","price":75000,"img":"shopfreestep-img/insole-flat.jpg","labels":["Size","",""],"stock":[["37","",""],["38","",""],["39","",""],["40","",""],["41","",""],["42","",""],["43","",""],["44","",""],["45","",""],["46","",""],["47","",""]]},
+  {"id":"insole normal","name":"Insole normal","cat":"Accessories","price":75000,"img":"","labels":["Color","Size","Width"],"stock":[["","39",""]]},
   {"id":"laces round","name":"Round reflective laces","cat":"Laces","price":30000,"img":"shopfreestep-img/laces-round.jpg","labels":["Color","",""],"stock":[["Navy","",""],["Orange","",""],["Maroon","",""],["Black","",""],["Blue","",""],["Yellow","",""],["Neo","",""]]},
   {"id":"laces flat","name":"Flat reflective laces","cat":"Laces","price":30000,"img":"shopfreestep-img/laces-flat.jpg","labels":["Color","",""],"stock":[["Navy","",""],["Orange","",""],["Maroon","",""],["Brown","",""],["Grey","",""],["Light grey","",""],["White","",""],["Red","",""],["Neo","",""],["Black","",""]]},
   {"id":"laces drawstring","name":"Reflective drawstring laces","cat":"Laces","price":60000,"img":"shopfreestep-img/laces-drawstring.jpg","labels":["Color","",""],"stock":[["Blue","",""],["Neo","",""],["Red","",""],["Navy","",""],["Grey","",""]]},
