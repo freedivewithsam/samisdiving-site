@@ -331,7 +331,9 @@ function readSales() {
   rows.forEach((row, idx) => {
     const rowNum = idx + 2;
     const name = (row[2] || '').toString().trim();
-    if (!name) return;
+    // A sale logged without an item has no product name but is still a real
+    // sale (customer, address, payment), so only skip rows with neither.
+    if (!name && !(row[0] || '').toString().trim()) return;
     sales.push({
       id: (row[0] || '').toString().trim() || stableId('s', name, row[3], row[4], row[5], row[1]), // fallback for old rows saved before IDs were stored
       date: row[1] instanceof Date ? row[1].toISOString() : (row[1] || '').toString(),
