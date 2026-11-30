@@ -2355,6 +2355,8 @@ async function handleOrderScreenshots(files){
   const status = $('pasteParseStatus');
   status.classList.remove('low');
   status.textContent = 'Reading screenshot' + (files.length > 1 ? 's' : '') + '… (first time takes a few seconds)';
+  // No saving until the address has been filled in.
+  $('saleSubmitBtn').disabled = true;
   try {
     const worker = await getOcrWorker();
     let allText = '', barcodeVal = '';
@@ -2388,6 +2390,8 @@ async function handleOrderScreenshots(files){
   } catch(err){
     status.textContent = 'Couldn’t read the screenshot: ' + err.message;
     status.classList.add('low');
+  } finally {
+    $('saleSubmitBtn').disabled = false;
   }
 }
 $('orderShotsBtn').addEventListener('click', () => $('fOrderShots').click());
@@ -2411,6 +2415,23 @@ let currentLabelPreviewUrl = null;
 let currentLabelFileName = '';
 let currentLabelFile = null;
 
+/* Editing an existing sale: making a label or invoice also saves the typed
+   address, so it isn't lost if the form is then closed without saving. */
+function keepTypedAddress(){
+  if(!editingSaleIds) return;
+  const address = $('fSaleAddress').value.split('\n').map(stripPostal).filter(Boolean).join('\n');
+  if(!address) return;
+  const group = db.sales.filter(s => editingSaleIds.includes(s.id));
+  const target = group.find(s => s.phone || s.address) || group.find(s => s.paid!=null) || group[0];
+  if(!target) return;
+  if(address === addressBlockFor(target, $('fSaleCustomer').value.trim())) return;
+  // Older sales keep phone/district in separate fields that are already folded
+  // into this box; leave those untouched when nothing was typed over them.
+  if(target.phone || target.kecamatan || target.kabupaten || target.province) return;
+  Object.assign(target, { address, updatedAt: new Date().toISOString() });
+  save(); render();
+}
+
 async function saveShippingLabel(){
   const customer = $('fSaleCustomer').value.trim().toUpperCase();
   const address = $('fSaleAddress').value.trim().toUpperCase();
@@ -2419,6 +2440,7 @@ async function saveShippingLabel(){
     askAlert('Fill in the customer name and address first, then show the label.');
     return;
   }
+  keepTypedAddress();
 
   const items = Array.from(document.querySelectorAll('#saleItemsList .sale-item-row')).map(row => {
     const name = row.querySelector('.fSaleItemProduct').value.trim();
@@ -2767,6 +2789,7 @@ function generateInvoiceNumber(){
   return `FS-${dateStr}-${num}`;
 }
 function generateInvoice(){
+  keepTypedAddress();
   const customer = $('fSaleCustomer').value.trim().toUpperCase();
   const items = Array.from(document.querySelectorAll('#saleItemsList .sale-item-row')).map(row => {
     const name = row.querySelector('.fSaleItemProduct').value.trim().toUpperCase();
