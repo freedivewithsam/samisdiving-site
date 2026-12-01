@@ -561,6 +561,10 @@ header.app{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;
         <div><label for="fSpPrice">Session price (IDR)</label><input id="fSpPrice" type="number" min="0" step="1"></div>
       </div>
       <div class="field-row">
+        <div><label for="fSpRentalItem">Equipment rented</label><input id="fSpRentalItem" type="text" placeholder="e.g. fins, mask"></div>
+        <div><label for="fSpRental">Rental fee (IDR)</label><input id="fSpRental" type="number" min="0" step="1"></div>
+      </div>
+      <div class="field-row">
         <div><label for="fSpDeposit">Deposit paid (IDR)</label><input id="fSpDeposit" type="number" min="0" step="1"></div>
         <div><label for="fSpDepositDate">Deposit date</label><div class="date-field"><input id="fSpDepositDate" type="text" inputmode="numeric" placeholder="DD-MM-YYYY" pattern="\d{2}-\d{2}-\d{4}" title="Use DD-MM-YYYY" maxlength="10"><span class="date-pick-icon" aria-hidden="true">📅</span><input type="date" class="date-pick-overlay" data-target="fSpDepositDate" tabindex="-1" aria-label="Pick a date"></div></div>
       </div>
@@ -1168,7 +1172,7 @@ function normPaidBack(list){
 const NORM = {
   students: st => ({name:_S(st.name), pkg:_S(st.pkg), total:_N(st.total), focus:_S(st.focus), phone:_S(st.phone)}),
   sessions: s => ({type:_S(s.type || 'pool').toLowerCase(), date:_S(s.date), ...(s.endDate ? {endDate:_S(s.endDate)} : {}), note:_S(s.note), status:_S(s.status || 'scheduled').toLowerCase(), price:_N(s.price), publicBusy: s.publicBusy !== false}),
-  payments: p => ({name:_S(p.name || 'Session'), price:_N(p.price), deposit:_N(p.deposit), depositDate:_S(p.depositDate), balance:_N(p.balance), balanceDate:_S(p.balanceDate)}),
+  payments: p => ({name:_S(p.name || 'Session'), price:_N(p.price), deposit:_N(p.deposit), depositDate:_S(p.depositDate), balance:_N(p.balance), balanceDate:_S(p.balanceDate), ...(_N(p.rental) || _S(p.rentalItem) ? {rental:_N(p.rental), rentalItem:_S(p.rentalItem)} : {})}),
   expenses: e => ({item:_S(e.item), price:_N(e.price), date:_S(e.date)}),
   personal: t => ({type: t.type === 'income' ? 'income' : 'expense', item:_S(t.item), price:_N(t.price), date:_S(t.date), category:_S(t.category), paidBack:normPaidBack(t.paidBack)}),
   events: ev => ({kind:_S(ev.kind || 'event'), type:_S(ev.type), title:_S(ev.title || 'Event'), date:_S(ev.date), endDate:_S(ev.endDate), time:_S(ev.time), repeatsAnnually:!!ev.repeatsAnnually, publicBusy: ev.publicBusy !== false})
@@ -1861,7 +1865,7 @@ function doneCount(st){ return st.sessions.filter(s=>s.status==='completed').len
 /* Price lives per session-payment entry (name, date, price, deposit,
    balance) on st.sessionPayments — there is no single package price
    anymore; totals are summed across entries. */
-function totalPrice(st){ return (st.sessionPayments||[]).reduce((a,e)=>a+(e.price||0),0); }
+function totalPrice(st){ return (st.sessionPayments||[]).reduce((a,e)=>a+(e.price||0)+(e.rental||0),0); }
 function paidAmount(st){ return (st.sessionPayments||[]).reduce((a,e)=>a+(e.deposit||0)+(e.balance||0),0); }
 function owed(st){ return Math.max(0, totalPrice(st) - paidAmount(st)); }
 function isPaid(st){ return totalPrice(st) > 0 ? paidAmount(st) >= totalPrice(st) : !!st.paid; }
@@ -3478,14 +3482,16 @@ function openPaymentsModal(studentId){
 /* Price minus deposit, shown live between the deposit and balance fields. */
 function updateSpCalcBalance(){
   const price = parseFloat($('fSpPrice').value)||0, deposit = parseFloat($('fSpDeposit').value)||0;
-  const due = price - deposit;
-  $('spCalcBalance').innerHTML = price > 0 ? `${due < 0 ? 'Overpaid by' : 'Calculated balance'}: <b>${money(Math.abs(due))}</b>` : '';
+  const due = price + (parseFloat($('fSpRental').value)||0) - deposit;
+  $('spCalcBalance').innerHTML = (price > 0 || due > 0) ? `${due < 0 ? 'Overpaid by' : 'Calculated balance'}: <b>${money(Math.abs(due))}</b>` : '';
 }
-['fSpPrice','fSpDeposit'].forEach(id=> $(id).addEventListener('input', updateSpCalcBalance));
+['fSpPrice','fSpRental','fSpDeposit'].forEach(id=> $(id).addEventListener('input', updateSpCalcBalance));
 function resetSessionPaymentForm(){
   editingSessionPaymentId = null;
   $('fSpName').value = '';
   $('fSpPrice').value = '';
+  $('fSpRentalItem').value = '';
+  $('fSpRental').value = '';
   $('fSpDeposit').value = '';
   $('fSpDepositDate').value = '';
   $('fSpBalance').value = '';
@@ -3519,6 +3525,7 @@ function renderPaymentsModal(){
       <div class="mid">
         <div class="item">${esc(e.name||'Session')}</div>
         <div class="sub">Price: <b>${money(e.price)}</b></div>
+        ${e.rental || e.rentalItem ? `<div class="sub">Rental${e.rentalItem ? ' ('+esc(e.rentalItem)+')' : ''}: <b>${money(e.rental)}</b></div>` : ''}
         <div class="sub">Deposit: <b>${money(e.deposit)}</b>${e.depositDate ? ' — '+fmtDateOnly(e.depositDate) : ''}</div>
         <div class="sub">Balance: <b>${money(e.balance)}</b>${e.balanceDate ? ' — '+fmtDateOnly(e.balanceDate) : ''}</div>
       </div>
@@ -3536,6 +3543,8 @@ function editSessionPayment(paymentId){
   editingSessionPaymentId = e.id;
   $('fSpName').value = e.name || '';
   $('fSpPrice').value = e.price || '';
+  $('fSpRentalItem').value = e.rentalItem || '';
+  $('fSpRental').value = e.rental || '';
   $('fSpDeposit').value = e.deposit || '';
   $('fSpDepositDate').value = e.depositDate ? fmtDateOnly(e.depositDate) : '';
   $('fSpBalance').value = e.balance || '';
@@ -3552,6 +3561,8 @@ function addSessionPayment(){
   if(!st) return;
   const name = $('fSpName').value.trim() || 'Session';
   const price = Math.max(0, parseFloat($('fSpPrice').value)||0);
+  const rentalItem = $('fSpRentalItem').value.trim();
+  const rental = Math.max(0, parseFloat($('fSpRental').value)||0);
   const deposit = Math.max(0, parseFloat($('fSpDeposit').value)||0);
   const depositDateVal = $('fSpDepositDate').value.trim();
   // A payment with money but no date silently vanished from every
@@ -3565,9 +3576,9 @@ function addSessionPayment(){
   if(!Array.isArray(st.sessionPayments)) st.sessionPayments = [];
   if(editingSessionPaymentId){
     const e = st.sessionPayments.find(x=>x.id===editingSessionPaymentId);
-    if(e){ Object.assign(e, {name, price, deposit, depositDate, balance, balanceDate}); }
+    if(e){ Object.assign(e, {name, price, rental, rentalItem, deposit, depositDate, balance, balanceDate}); }
   } else {
-    st.sessionPayments.push({id: uid(), name, price, deposit, depositDate, balance, balanceDate});
+    st.sessionPayments.push({id: uid(), name, price, rental, rentalItem, deposit, depositDate, balance, balanceDate});
   }
   resetSessionPaymentForm();
   save(); render(); renderPaymentsModal();
@@ -3846,7 +3857,7 @@ document.addEventListener('click', e => {
     const emptyIds = [];
     (db.students||[]).forEach(st=>{
       (st.sessionPayments||[]).forEach(p=>{
-        if(!p.price && !p.deposit && !p.balance) emptyIds.push(p.id);
+        if(!p.price && !p.rental && !p.deposit && !p.balance) emptyIds.push(p.id);
       });
     });
     if(!emptyIds.length){

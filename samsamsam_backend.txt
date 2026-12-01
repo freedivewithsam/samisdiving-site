@@ -75,7 +75,7 @@
    parseAmount() rather than raw Number() — see that function for why. */
 
 const DATA_HEADERS = ['Student Name', 'Package', 'Total Sessions', 'Focus', 'Session Type', 'Date (DD-MM-YYYY HH:MM)', 'Note', 'Status', 'Calendar Synced', 'Event ID', 'Phone', 'Program', 'Session Price (IDR)', 'Student ID', 'Session ID', 'Public Busy', 'End Date (YYYY-MM-DD)'];
-const PAYMENT_HEADERS = ['Student Name', 'Session Name', 'Price (IDR)', 'Deposit (IDR)', 'Deposit Date (DD-MM-YYYY)', 'Balance Paid (IDR)', 'Balance Date (DD-MM-YYYY)', 'Payment ID'];
+const PAYMENT_HEADERS = ['Student Name', 'Session Name', 'Price (IDR)', 'Deposit (IDR)', 'Deposit Date (DD-MM-YYYY)', 'Balance Paid (IDR)', 'Balance Date (DD-MM-YYYY)', 'Payment ID', 'Rental Item', 'Rental Fee (IDR)'];
 const INCOME_HEADERS = ['Student Name', 'Deposit (IDR)', 'Deposit Date (DD-MM-YYYY)', 'Balance Paid (IDR)', 'Balance Date (DD-MM-YYYY)'];
 
 function jsonOut(obj) {
@@ -430,7 +430,9 @@ function buildStudentsPayload() {
       deposit: parseAmount(row[3]),
       depositDate: formatExpenseDateForApp(row[4]),
       balance: parseAmount(row[5]),
-      balanceDate: formatExpenseDateForApp(row[6])
+      balanceDate: formatExpenseDateForApp(row[6]),
+      rentalItem: (row[8] || '').toString(),
+      rental: parseAmount(row[9])
     });
   });
 
@@ -1150,7 +1152,8 @@ function mergeSessionPayments(incomingStudents, deletedPaymentIds) {
     byId[id] = {
       studentName: row[0], name: row[1] || 'Session',
       price: parseAmount(row[2]), deposit: parseAmount(row[3]), depositDate: row[4] || '',
-      balance: parseAmount(row[5]), balanceDate: row[6] || ''
+      balance: parseAmount(row[5]), balanceDate: row[6] || '',
+      rentalItem: row[8] || '', rental: parseAmount(row[9])
     };
     order.push(id);
   });
@@ -1165,8 +1168,11 @@ function mergeSessionPayments(incomingStudents, deletedPaymentIds) {
       incomingPaymentCount++;
       const id = pmt.id || generateId();
       if (!byId[id]) order.push(id);
-      const isUpdate = !!byId[id];
+      const old = byId[id] || {};
       byId[id] = {
+        // An older copy of the app sends no rental fields: keep the sheet's.
+        rentalItem: pmt.rentalItem !== undefined ? pmt.rentalItem : (old.rentalItem || ''),
+        rental: pmt.rental !== undefined ? pmt.rental : (old.rental || 0),
         studentName: st.name, name: pmt.name || 'Session', price: pmt.price || 0,
         deposit: pmt.deposit || 0, depositDate: pmt.depositDate ? formatExpenseDateForSheet(pmt.depositDate) : '',
         balance: pmt.balance || 0, balanceDate: pmt.balanceDate ? formatExpenseDateForSheet(pmt.balanceDate) : ''
@@ -1177,7 +1183,7 @@ function mergeSessionPayments(incomingStudents, deletedPaymentIds) {
   const finalOrder = order.filter(id => byId[id] && !deleteSet[id]);
   const outRows = finalOrder.map(id => {
     const p = byId[id];
-    return [p.studentName, p.name, p.price, p.deposit, p.depositDate, p.balance, p.balanceDate, id];
+    return [p.studentName, p.name, p.price, p.deposit, p.depositDate, p.balance, p.balanceDate, id, p.rentalItem, p.rental];
   });
 
   clearBelowHeader(sheet);
@@ -1309,11 +1315,11 @@ function dedupePayments() {
   const outRows = [];
   rows.forEach(row => {
     if (!row[0]) return;
-    const key = [row[0], row[1], row[2], row[3], row[4], row[5], row[6]].map(v => (v || '').toString().trim().toLowerCase()).join('|');
+    const key = [row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[8], row[9]].map(v => (v || '').toString().trim().toLowerCase()).join('|');
     if (seen[key]) return;
     seen[key] = true;
     const id = (row[idCol] || '').toString().trim() || generateId();
-    outRows.push([row[0], row[1], row[2], row[3], row[4], row[5], row[6], id]);
+    outRows.push([row[0], row[1], row[2], row[3], row[4], row[5], row[6], id, row[8] || '', row[9] || 0]);
   });
   clearBelowHeader(sheet);
   if (outRows.length) sheet.getRange(2, 1, outRows.length, PAYMENT_HEADERS.length).setValues(outRows);
@@ -1868,7 +1874,7 @@ function ensureStudentsSheetIsSessionsOnly(sheet) {
         paymentRows.push([
           name, 'Package', parseAmount(row[3]),
           parseAmount(row[10]), row[11] || '',
-          parseAmount(row[12]), row[13] || '', generateId()
+          parseAmount(row[12]), row[13] || '', generateId(), '', 0
         ]);
       }
       newRows.push([row[0], row[1], row[2], row[4], row[5], normalizeSheetDateCell(row[6]), row[7], row[8], row[9], '', '', '', '', '', '', '', '']);
@@ -1925,7 +1931,7 @@ function migrateLegacyDataSheet(legacy) {
   sheet.getRange(2, 6, 2000, 1).setNumberFormat('@');
   if (outRows.length) sheet.getRange(2, 1, outRows.length, DATA_HEADERS.length).setValues(outRows);
 
-  const paymentRows = Object.keys(paidMap).map(k => [paidMap[k].name, 'Package', priceMap[k] || 0, paidMap[k].paid, '', 0, '', generateId()]);
+  const paymentRows = Object.keys(paidMap).map(k => [paidMap[k].name, 'Package', priceMap[k] || 0, paidMap[k].paid, '', 0, '', generateId(), '', 0]);
   if (paymentRows.length) {
     const paymentsSheet = getPaymentsSheet();
     paymentsSheet.getRange(2, 1, paymentRows.length, PAYMENT_HEADERS.length).setValues(paymentRows);
@@ -1947,6 +1953,10 @@ function getPaymentsSheet() {
     return sheet;
   }
   once('paymentsMaintenance', function () { ensurePaymentIdColumn(sheet); });
+  // Adds the two rental headings to a sheet made before rentals existed.
+  if (sheet.getRange(1, PAYMENT_HEADERS.length).getValue() !== 'Rental Fee (IDR)') {
+    sheet.getRange(1, 1, 1, PAYMENT_HEADERS.length).setValues([PAYMENT_HEADERS]);
+  }
   return sheet;
 }
 
