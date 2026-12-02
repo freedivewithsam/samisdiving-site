@@ -24,6 +24,7 @@ h1{margin:0 0 18px;font-size:30px}.tag{margin:0 0 18px;color:var(--soft)}
 .card img.sq{aspect-ratio:1;height:auto}
 .ph{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:var(--rose);font-size:26px;font-weight:700;color:var(--soft)}
 .body{padding:16px}.body h2{margin:0;font-size:19px}.price{font-weight:700;color:var(--dark);margin-bottom:8px}
+.promo{display:inline-block;background:#a8141f;color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin:0 0 8px}
 .label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin:12px 0 7px}
 .sw{width:32px;height:32px;border-radius:50%;border:1px solid rgba(22,48,46,.35);background:var(--c);padding:0}
 .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
@@ -121,7 +122,11 @@ function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.clas
 function rp(n){ return 'Rp' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
 function find(id){ return PRODUCTS.filter(function(p){ return p.id === id; })[0]; }
 function priceText(p){ return p.price == null ? 'Price on WhatsApp' : rp(p.price); }
-function totals(){ var sum = 0, n = 0, unknown = false; cart.forEach(function(it){ var p = find(it.id); n += it.qty; if(p.price == null) unknown = true; else sum += p.price * it.qty; }); return {sum:sum, n:n, text: unknown ? (sum ? rp(sum) + ' + items to be priced' : 'To be confirmed') : rp(sum)}; }
+// Promo: buy 1 get 1 free on every item. Counted per product (any colour/size mix): every 2nd unit is free.
+function promo(){ var by = {}, disc = 0, hints = []; cart.forEach(function(it){ by[it.id] = (by[it.id] || 0) + it.qty; });
+  Object.keys(by).forEach(function(id){ var p = find(id); if(p.price == null) return; var free = Math.floor(by[id] / 2); disc += free * p.price; if(by[id] % 2) hints.push(p.name); });
+  return {disc:disc, hints:hints}; }
+function totals(){ var sum = 0, n = 0, unknown = false; cart.forEach(function(it){ var p = find(it.id); n += it.qty; if(p.price == null) unknown = true; else sum += p.price * it.qty; }); sum -= promo().disc; return {sum:sum, n:n, text: unknown ? (sum ? rp(sum) + ' + items to be priced' : 'To be confirmed') : rp(sum)}; }
 try { cart = JSON.parse(localStorage.getItem(STORE) || '[]').filter(function(it){ var p = find(it.id); return p && it.qty > 0 && (p.parts || p.stock.some(function(s){ return s.filter(Boolean).join(' / ') === it.opts; })); }); } catch(e){ cart = []; }
 function save(){ try { localStorage.setItem(STORE, JSON.stringify(cart)); } catch(e){} updateBar(); }
 function updateBar(){ var t = totals(); $('bar').hidden = !t.n; $('bar').innerHTML = ''; $('bar').append(el('span','', 'Cart (' + t.n + ')'), el('span','', t.sum ? rp(t.sum) : 'View')); }
@@ -131,7 +136,9 @@ function card(p){
   var c = el('article','card'); c.dataset.cat = p.cat;
   var im; if(p.img){ im = el('img', p.parts ? '' : 'sq'); im.src = p.img; im.alt = p.name; im.loading = 'lazy'; c.append(im); } else c.append(el('div','ph',p.name));
   var b = el('div','body'), area = el('div'), msg = el('p','msg'), add = el('button','btn','Add to cart');
-  b.append(el('h2','',p.name), el('div','price',priceText(p)), area);
+  b.append(el('h2','',p.name), el('div','price',priceText(p)));
+  if(p.price != null) b.append(el('div','promo','Buy 1 Get 1 Free'));
+  b.append(area);
   if(p.help) b.append(el('p','note',p.help));
   if(p.note) b.append(el('p','note',p.note));
   b.append(add, msg); c.append(b);
@@ -199,7 +206,9 @@ function head(title, back){ sheet.innerHTML = ''; sheet.scrollTop = 0; var h = e
   if(back){ var b = el('button','x','‹'); b.setAttribute('aria-label','Back'); b.onclick = back; h.append(b); }
   var x = el('button','x','×'); x.setAttribute('aria-label','Close'); x.onclick = close; h.append(el('h3','',title), x); sheet.append(h); }
 function line(it){ var p = find(it.id), d = el('div'); d.append(el('b','',it.qty + '× ' + p.name), el('small','',it.opts), el('small','',p.price == null ? 'Price on WhatsApp' : rp(p.price * it.qty))); return d; }
-function totalRow(){ var r = el('div','row'); r.append(el('span','','Subtotal'), el('b','',totals().text)); return r; }
+function totalRow(){ var w = el('div'), d = promo().disc;
+  if(d){ var g = el('div','row'); g.append(el('span','','Buy 1 Get 1 Free'), el('b','','−' + rp(d))); w.append(g); }
+  var r = el('div','row'); r.append(el('span','','Subtotal'), el('b','',totals().text)); w.append(r); return w; }
 function viewCart(){
   head('Cart');
   if(!cart.length) sheet.append(el('p','','Your cart is empty.'));
@@ -211,6 +220,7 @@ function viewCart(){
     rm.onclick = function(){ cart.splice(i,1); save(); viewCart(); };
     q.append(minus, el('span','',it.qty), plus); left.append(q); row.append(left, rm); sheet.append(row);
   });
+  var h = promo().hints; if(h.length) sheet.append(el('p','note','🎁 Add one more ' + h.join(' / ') + ' and it’s free (Buy 1 Get 1).'));
   var next = el('button','btn','Next'); next.disabled = !cart.length; next.onclick = viewCheckout;
   sheet.append(totalRow(), next);
 }
@@ -239,6 +249,7 @@ function viewCheckout(){
 function finish(v){
   var lines = ['Hi freestep! I’d like to place an order 🙂',''];
   cart.forEach(function(it){ var p = find(it.id); lines.push('• ' + it.qty + '× ' + p.name, '  ' + it.opts, '  ' + (p.price == null ? 'Price to be confirmed' : rp(p.price * it.qty)), ''); });
+  if(promo().disc) lines.push('Promo Buy 1 Get 1 Free: −' + rp(promo().disc));
   lines.push('Subtotal: ' + totals().text, 'Shipping: to be confirmed', '', 'Name: ' + v.name, 'WhatsApp: ' + v.phone, 'Address: ' + v.address, 'Kecamatan: ' + v.kec, 'Kota/Kabupaten: ' + v.city, 'Province: ' + v.prov, 'Postcode: ' + v.zip);
   if(v.note) lines.push('Note: ' + v.note);
   var href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
