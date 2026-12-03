@@ -62,7 +62,7 @@
       <input id="rate" type="number" min="0.1" step="0.1" inputmode="decimal">
       <button type="button" class="btn btn-primary" id="best">find best skills + my essences</button>
     </div>
-    <div class="card"><h2>gear essences</h2><div id="gear"></div>
+    <div class="card"><h2>gear essences</h2><p class="muted">only essences for your selected skills (and soulgorger) are listed.</p><div id="gear"></div>
       <p class="muted">damage % fills in from your essence; you can change it. it only counts when its skill is in the loadout. pawn lure counts one summon (11.4%) – type up to 57 for five. 'auto' essences: torment anew adds its burn; battleweight adds 45% to soulgorger and portal demons (15 stacks held, not vs players); ridicule the flames adds 38% to soulgorger only with torment anew burning; fetter's gift adds 38% when it is your only sacrificial power skill. two essences on the same skill are assumed to add up. crit, cooldown and other effects, including legion's leavings' clone, are not counted.</p></div>
     <div class="card"><div class="muted">estimated single-target damage per second</div><div class="total" id="total"></div><div id="break"></div></div>
     <div class="card muted">
@@ -286,17 +286,21 @@
     state.picks.forEach(function(id, i){
       var l = el('label', '', 'skill ' + (i + 1)), s = el('select'); s.id = 'pick' + i; l.htmlFor = s.id;
       fill(s, actives.map(function(a){ return [a.id, a.name]; }), id);
-      s.onchange = function(){ state.picks[i] = s.value; save(); result(); };
+      s.onchange = function(){ state.picks[i] = s.value; gear(); save(); result(); };
       $('picks').append(l, s);
     });
   }
   function gear(){
     $('gear').textContent = '';
+    var ids = loadoutIds();
     SLOTS.forEach(function(slot){
       var g = state.gear[slot] || (state.gear[slot] = {name:'', pct:0});
+      // only essences for the selected skills; one left over from another skill is taken off
+      var fits = essences().filter(function(e){ return base(e.slot) === base(slot) && ids.indexOf(e.skill) >= 0; });
+      if (g.name && !fits.some(function(e){ return e.name === g.name; })) { g.name = ''; g.pct = 0; }
       var row = el('div', 'two'), a = el('div'), b = el('div', 'narrow'), s = el('select'), p = el('input');
       s.setAttribute('aria-label', slot + ' essence'); p.setAttribute('aria-label', slot + ' damage percent');
-      fill(s, [['', '— none —']].concat(essences().filter(function(e){ return base(e.slot) === base(slot); }).map(function(e){ return [e.name, e.name + (e.have === false ? ' (not yet)' : '')]; })), g.name);
+      fill(s, [['', '— none —']].concat(fits.map(function(e){ return [e.name, e.name + (e.have === false ? ' (not yet)' : '')]; })), g.name);
       p.type = 'number'; p.min = 0; p.inputMode = 'decimal'; p.value = g.pct || ''; p.placeholder = '%';
       function auto(){ var on = SPECIAL.indexOf(g.name) >= 0; p.disabled = on; p.placeholder = on ? 'auto' : '%'; if (on) p.value = ''; }
       auto();
@@ -348,7 +352,7 @@
     window.scrollTo(0, 0);
   }
 
-  $('primary').onchange = function(){ state.primary = this.value; save(); result(); };
+  $('primary').onchange = function(){ state.primary = this.value; gear(); save(); result(); };
   $('demon').onchange = function(){ state.demon = this.value; save(); result(); };
   $('rate').oninput = function(){ state.rate = +this.value || 1; save(); result(); skillList(); };
   // best essences you have for one set of skills: two per hand, one for chest and legs
