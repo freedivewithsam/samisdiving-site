@@ -147,6 +147,7 @@
     .cal-nav .cal-title{font-size:14px}
   }
   #evAdd{margin:0 0 10px}
+  .cal-cell[data-date]{cursor:pointer}
   .ev-edit{margin-left:10px}
   #evDialog .ev-delete{display:block;width:100%;margin-top:8px;background:#F6D9D9;color:#B03030}
   #evDialog{border:1px solid #DCC3AE;border-radius:20px;background:#F8E6CE;color:var(--ink);padding:18px;width:min(420px,calc(100% - 24px))}
@@ -480,7 +481,7 @@
     cells.forEach(function(c, idx){
       var key = dayKeyOf(c), daySlots = slotsByIdx[idx], cap = 3, col = idx % 7;
       var hidden = daySlots.slice(cap).filter(Boolean).length;
-      html += '<div class="cal-cell'+(c.inMonth?'':' other-month')+(key===todayKey?' today':'')+'"><div class="cal-daynum">'+c.day+'</div>';
+      html += '<div class="cal-cell'+(c.inMonth?'':' other-month')+(key===todayKey?' today':'')+'" data-date="'+key+'"><div class="cal-daynum">'+c.day+'</div>';
       daySlots.slice(0, cap).forEach(function(e){
         if(!e){ html += '<div class="cal-evt cal-evt-spacer" aria-hidden="true"></div>'; return; }
         var span = '', label, cls = 'cal-evt', style = '';
@@ -515,7 +516,7 @@
 
   /* ---- interactions ---- */
   document.addEventListener('click', function(e){
-    var el = e.target.closest ? e.target.closest('[data-cal],[data-type],[data-edit],#calClear,.cal-evt[data-label]') : null;
+    var el = e.target.closest ? e.target.closest('[data-cal],[data-type],[data-edit],#calClear,.cal-evt[data-label],.cal-cell[data-date]') : null;
     if(!el || !$('calWrap').contains(el)) return;
     if(el.id === 'calClear'){ typeFilter = null; render(); return; }
     if(el.hasAttribute('data-type')){ typeFilter = (typeFilter === el.getAttribute('data-type')) ? null : el.getAttribute('data-type'); render(); return; }
@@ -530,6 +531,7 @@
       $('calDetail').style.display = 'none';
       render(); return;
     }
+    if(el.hasAttribute('data-date')){ openEvent(null, el.getAttribute('data-date')); return; }
     if(el.hasAttribute('data-edit')){ openEvent(el.getAttribute('data-edit')); return; }
     var lbl = el.getAttribute('data-label');
     if(lbl){
@@ -546,7 +548,7 @@
   /* ---- add an event ---- */
   var evId = '', editing = null, sure = false;
   function newId(){ return Math.random().toString(36).slice(2,10); }
-  function openEvent(id){
+  function openEvent(id, day){
     var old = id ? ((data && data.calendarEvents) || []).filter(function(x){ return x.id === id; })[0] : null;
     if(id && !old) return;
     $('evForm').reset(); editing = old; evId = old ? old.id : newId(); sure = false;
@@ -559,6 +561,7 @@
       $('evEndDate').value = old.endDate ? toDayKey(old.endDate) : ''; $('evEndTime').value = old.endDate ? toTimeHM(old.endDate) : '';
       $('evBusy').checked = old.publicBusy !== false;
     }
+    if(!old && day) $('evDate').value = day;
     var seen = {};
     ['Birthday','Competition','Hotel stay'].concat(((data && data.calendarEvents) || []).map(function(x){ return x.type; })).forEach(function(t){ if(t && !seen[normType(t)]) seen[normType(t)] = t; });
     $('evTypes').innerHTML = Object.keys(seen).map(function(k){ return '<option value="'+esc(seen[k])+'">'; }).join('');
