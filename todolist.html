@@ -88,7 +88,7 @@
       name.title = 'tap to rename';
       name.onclick = function(){ var v = prompt('rename', item.name); if (v && v.trim()) { item.name = v.trim(); save(); render(); } };
       del.setAttribute('aria-label', 'delete ' + item.name);
-      del.onclick = function(){ if (confirm('delete "' + item.name + '"?')) { items.splice(i, 1); save(); render(); } };
+      del.onclick = function(){ items.splice(i, 1); save(); render(); };
       row.append(name, del);
       var desc = el('textarea', 'desc');
       desc.rows = 1; desc.placeholder = 'add description...'; desc.value = item.desc || '';
