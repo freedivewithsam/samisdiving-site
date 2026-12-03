@@ -1,0 +1,41 @@
+/* Shared look for every page except index, copied from the split bill page.
+   Linked after each page's own styles, so it wins. */
+:root{--t-surface:#F8E6CE;--t-soft:#F1D9C2;--t-line:#DCC3AE;--t-ink:#16302E;--t-ink2:#4C6560;--t-faint:#6F8780;--t-accent:#FDB3A4;--t-coral:#B24A36}
+
+/* panels */
+html body .card, html body .panel, html body .cal-card, html body .stat, html body a.tile, html body .cal-detail, html body #list .item, html body .saved .item{
+  border:1px solid var(--t-line); border-radius:20px; box-shadow:0 1px 2px rgba(22,48,46,.10)}
+html body .stat, html body .saved .item, html body #list .item, html body .cal-detail{border-radius:14px}
+html body .saved .item.learned, html body #list .item.done{background:#D1DBCD}
+@media (max-width:560px){ html body .card, html body .panel, html body a.tile{border-radius:16px} }
+
+/* buttons: pills, coral for the main action, soft outline for the rest */
+html body .btn, html body .header-btn, html body .add, html body .app-header button, html body .stickybar button, html body .card button.ghost, html body button.ghost, html body a.ghost{border-radius:999px;font-weight:600}
+html body .btn-primary, html body .btn-solid, html body .btn-coral, html body .btn-calc, html body .header-btn-add, html body .header-btn-sale, html body .add{
+  background:var(--t-accent);color:var(--t-ink);border:1px solid transparent;box-shadow:none}
+html body .btn-ghost, html body .btn-nav, html body .btn-cart, html body .btn-blue, html body .btn-income, html body .btn-peach, html body button.ghost, html body a.ghost, html body .header-btn-sync, html body .header-btn-syncnow, html body .nav-btn, html body a.header-btn:not(.header-btn-add), html body .cart-add-btn, html body .chip-op, html body .chip-var{
+  background:var(--t-soft);color:var(--t-ink2);border:1px solid var(--t-line);box-shadow:none}
+html body .btn-primary:hover, html body .btn-solid:hover, html body .btn-coral:hover, html body .btn-calc:hover, html body .header-btn-add:hover, html body .header-btn-sale:hover, html body .add:hover{background:var(--t-accent);color:var(--t-ink);filter:brightness(1.05)}
+html body .btn-ghost:hover, html body .btn-nav:hover, html body button.ghost:hover, html body a.ghost:hover, html body .nav-btn:hover, html body .header-btn-sync:hover, html body .header-btn-syncnow:hover{background:var(--t-soft);color:var(--t-ink);border-color:var(--t-accent)}
+/* dnf log page: its plain buttons were dark red */
+html body .app-header button:not(.ghost), html body .card button:not([class]), html body .stickybar button:not([class]){background:var(--t-accent);color:var(--t-ink);border:1px solid transparent}
+
+/* fields */
+html body input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]):not(.date-pick-overlay):not(.formula-error), html body select, html body textarea{
+  background-color:var(--t-soft);border:1px solid var(--t-line);border-radius:10px;color:var(--t-ink)}
+html body input:focus, html body select:focus, html body textarea:focus{outline:2px solid var(--t-accent);outline-offset:1px}
+html body input::placeholder, html body textarea::placeholder{color:var(--t-faint)}
+
+/* tabs and filter pills */
+html body .tab-btn, html body #cats .chip{border-radius:999px;border:1px solid var(--t-line);background:transparent;color:var(--t-ink2)}
+html body .tab-btn.active, html body .tab-btn[aria-selected=true], html body #cats .chip[aria-pressed=true]{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-ink)}
+html body .tabs:has(.tab-btn){background:transparent;padding:0}
+
+/* headings and small labels */
+html body .brand h1, html body .wrap > h1, html body .top h1{font-size:clamp(1.9rem,4.2vw,2.7rem);font-weight:600;letter-spacing:-.01em;line-height:1.15}
+html body .eyebrow, html body .brand-eyebrow, html body .hero-eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;font-weight:600;color:var(--t-coral)}
+html body th, html body .stat .lbl, html body .stat-card .label{font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--t-faint);font-weight:600}
+
+/* strap page had square, flat blocks */
+html body section.block.alt{background:transparent}
+html body .avg, html body .pricebox{border-radius:14px;background:var(--t-soft)}
