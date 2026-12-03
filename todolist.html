@@ -38,7 +38,8 @@
   .desc{display:block;width:100%;margin-top:8px;font-family:inherit;font-size:16px;line-height:1.4;padding:8px 12px;resize:none;overflow:hidden;text-transform:none}
   .desc::placeholder{text-transform:lowercase}
   .checks{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .chip{background:var(--rose);border:1.5px solid var(--rose-line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+  .chip{min-width:64px;height:42px;background:#F1D9C2;border:1.5px solid #DCC3AE;border-radius:999px;padding:0 14px;font-size:20px;font-weight:700}
+  .chip[aria-pressed=false]{filter:grayscale(1);opacity:.5}
   .chip[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
   .empty{text-align:center;color:var(--ink-soft);padding:30px 0}
 </style>
@@ -63,8 +64,9 @@
   var list = document.getElementById('list'), input = document.getElementById('input');
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) { alert('could not save on this device'); } }
   function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === 'button') n.type = 'button'; return n; }
-  function chip(item, field, off, on){
-    var b = el('button', 'chip', item[field] ? '✓ ' + on : off);
+  function chip(item, field, icon, off, on){
+    var b = el('button', 'chip', item[field] ? icon + ' ✓' : icon);
+    b.title = item[field] ? on : off; b.setAttribute('aria-label', b.title);
     b.setAttribute('aria-pressed', !!item[field]);
     b.onclick = function(){ item[field] = !item[field]; save(); render(); };
     return b;
@@ -84,14 +86,14 @@
       desc.rows = 1; desc.placeholder = 'add description...'; desc.value = item.desc || '';
       desc.setAttribute('aria-label', 'description of ' + item.name);
       desc.oninput = function(){ item.desc = desc.value; save(); grow(desc); };
-      checks.append(chip(item, 'bought', 'not bought', 'bought'), chip(item, 'packed', 'not in luggage', 'in luggage'));
+      checks.append(chip(item, 'bought', '🛒', 'not bought', 'bought'), chip(item, 'packed', '🧳', 'not in luggage', 'in luggage'));
       card.append(row, desc, checks);
       list.append(card);
     });
     list.querySelectorAll('.desc').forEach(grow);
     if (!items.length) list.append(el('div', 'empty', 'nothing on the list yet'));
     var count = function(f){ return items.filter(function(x){ return x[f]; }).length; };
-    document.getElementById('summary').textContent = items.length ? 'bought ' + count('bought') + '/' + items.length + ' · in luggage ' + count('packed') + '/' + items.length : '';
+    document.getElementById('summary').textContent = items.length ? '🛒 bought ' + count('bought') + '/' + items.length + ' · 🧳 in luggage ' + count('packed') + '/' + items.length : '';
   }
   document.getElementById('form').onsubmit = function(e){
     e.preventDefault();
