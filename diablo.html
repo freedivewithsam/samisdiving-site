@@ -330,8 +330,11 @@
   function power(id){ return id === 'dpo' ? Math.max.apply(null, Object.keys(DEMONS).map(function(d){ return dps(id, d); })) : dps(id, state.demon) || 0; }
   function skillList(){
     $('skills').textContent = '';
-    $('skills').append(el('p', 'muted', 'highest estimated damage per second first, without essences.'));
-    SKILLS.slice().sort(function(a, b){ return power(b.id) - power(a.id); }).forEach(function(s){
+    $('skills').append(el('p', 'muted', 'highest estimated damage per second first in each group, without essences.'));
+    var group = function(s){ return s.type.indexOf('passive') === 0 ? 0 : s.type === 'primary' ? 1 : 2; };
+    var last;
+    SKILLS.slice().sort(function(a, b){ return group(a) - group(b) || power(b.id) - power(a.id); }).forEach(function(s){
+      if (group(s) !== last) { last = group(s); $('skills').append(el('h2', '', ['passive skill', 'primary attack', 'skills'][last])); }
       var card = el('div', 'card'), v = Math.round(power(s.id));
       card.append(el('h2', '', s.name), el('div', 'muted', 'rank ' + s.rank + ' (max) · ' + s.type + (s.cd ? ' · ' + s.cd + 's cooldown' : '')),
         el('p', '', v ? '≈ ' + v.toLocaleString('en-US') + ' per second' + (s.id === 'dpo' ? ' (best demon)' : s.id === 'sl' ? ' (from its buff)' : '') : 'no damage number'));
