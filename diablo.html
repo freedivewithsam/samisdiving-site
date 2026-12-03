@@ -326,6 +326,19 @@
       $('elist').append(card);
     });
   }
+  // skills tab: highest estimated damage per second first (no essences counted)
+  function power(id){ return id === 'dpo' ? Math.max.apply(null, Object.keys(DEMONS).map(function(d){ return dps(id, d); })) : dps(id, state.demon) || 0; }
+  function skillList(){
+    $('skills').textContent = '';
+    $('skills').append(el('p', 'muted', 'highest estimated damage per second first, without essences.'));
+    SKILLS.slice().sort(function(a, b){ return power(b.id) - power(a.id); }).forEach(function(s){
+      var card = el('div', 'card'), v = Math.round(power(s.id));
+      card.append(el('h2', '', s.name), el('div', 'muted', 'rank ' + s.rank + ' (max) · ' + s.type + (s.cd ? ' · ' + s.cd + 's cooldown' : '')),
+        el('p', '', v ? '≈ ' + v.toLocaleString('en-US') + ' per second' + (s.id === 'dpo' ? ' (best demon)' : s.id === 'sl' ? ' (from its buff)' : '') : 'no damage number'));
+      s.text.forEach(function(t){ card.append(el('p', '', t)); });
+      $('skills').append(card);
+    });
+  }
   function show(tab){
     ['mix','build','skills','essences'].forEach(function(id){ $(id).hidden = id !== tab; });
     document.querySelectorAll('.tab-btn').forEach(function(b){ var on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
@@ -334,7 +347,7 @@
 
   $('primary').onchange = function(){ state.primary = this.value; save(); result(); };
   $('demon').onchange = function(){ state.demon = this.value; save(); result(); };
-  $('rate').oninput = function(){ state.rate = +this.value || 1; save(); result(); };
+  $('rate').oninput = function(){ state.rate = +this.value || 1; save(); result(); skillList(); };
   // best essences you have for one set of skills: two per hand, one for chest and legs
   function bestGear(ids){
     var gear = {}, gain = 0, demonBest = {};
@@ -392,12 +405,7 @@
     info('paragon & legendary skill', ['Slinger · Lightning Rod.']),
     info('skill enchants', ['Demonic Portal (chance to summon an extra demon), Blood Offering (demon attack speed), Warp Strike (shorter cooldown).'])
   );
-  SKILLS.forEach(function(s){
-    var card = el('div', 'card');
-    card.append(el('h2', '', s.name), el('div', 'muted', 'rank ' + s.rank + ' (max) · ' + s.type + (s.cd ? ' · ' + s.cd + 's cooldown' : '')));
-    s.text.forEach(function(t){ card.append(el('p', '', t)); });
-    $('skills').append(card);
-  });
+  skillList();
   fill($('eSlot'), SLOTS.filter(function(s){ return s === base(s); }).map(function(s){ return [s, s]; }), SLOTS[0]);
   fill($('eSkill'), SKILLS.map(function(s){ return [s.id, s.name]; }), 'sg');
   $('form').addEventListener('reset', function(){ setTimeout(function(){ $('eSkill').value = 'sg'; }); });
@@ -405,7 +413,7 @@
   sync = sheetSync({
     url: SHEET_URL, backend: '/diablo_backend.txt', sheet: 'https://docs.google.com/spreadsheets/d/1MOm6aiti6LMj5jw1G2bXAOIebVpPQw8a7jLwzzMcIJA/edit', key: KEY,
     get: function(){ return state; },
-    set: function(s){ Object.assign(state, s); store(); loadout(); gear(); elist(); result(); },
+    set: function(s){ Object.assign(state, s); store(); loadout(); gear(); elist(); result(); skillList(); },
     merge: function(local, remote){
       var id = function(e){ return e.slot + '|' + e.name.toLowerCase(); }, have = {}, own = (remote.own || []).slice();
       own.forEach(function(e){ have[id(e)] = 1; });
