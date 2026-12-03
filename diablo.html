@@ -56,10 +56,10 @@
       <label for="demon">demonic portal demon</label><select id="demon"></select>
       <label for="rate">attacks per second (you and demons) – my assumption, change it</label>
       <input id="rate" type="number" min="0.1" step="0.1" inputmode="decimal">
-      <button type="button" class="btn btn-primary" id="best">find highest damage</button>
+      <button type="button" class="btn btn-primary" id="best">find best skills + my essences</button>
     </div>
     <div class="card"><h2>gear essences</h2><div id="gear"></div>
-      <p class="muted">type the damage % shown on your own essence. 0 means no bonus is counted. a bonus only counts when its skill is in the loadout.</p></div>
+      <p class="muted">damage % fills in from your essence; you can change it. it only counts when its skill is in the loadout. pawn lure counts one summon (11.4%) – type up to 57 for five. torment anew adds its burn (up to 3 stacks) instead of a %. two essences on the same skill are assumed to add up. crit, cooldown and other conditional effects are not counted.</p></div>
     <div class="card"><div class="muted">estimated single-target damage per second</div><div class="total" id="total"></div><div id="break"></div></div>
     <div class="card muted">
       <p>this is an estimate from your tooltip numbers, for comparing combos. it is not the in-game dps: crits, gems, sets, resistances and most synergies are not counted.</p>
@@ -88,11 +88,12 @@
         <label for="eText">effect</label><input id="eText" autocomplete="off">
         <button type="submit" class="btn btn-primary">add essence</button>
       </form>
-      <p class="muted">your added essences are saved on this device only.</p>
+      <p class="muted">your added essences are kept in your google sheet once it is connected.</p>
     </div>
     <div id="elist"></div>
   </section>
 </div>
+<script src="/sheetsync.js"></script>
 <script>
 (function(){
   // skill database: one entry per skill, numbers copied from in-game tooltips (3 dec 2026)
@@ -116,20 +117,58 @@
   ];
   var DEMONS = {hulk:'Rasplet Hulk', lord:'Bloodlord', soldier:'Demonic Soldier'};
   var SLOTS = ['main hand','off hand','main hand 2','off hand 2','helm','chest','shoulders','legs'];
-  // essences from the one guide; the guide gives no percentages
-  var GUIDE = [
-    {name:'Cruentation Razor', slot:'main hand', skill:'sl', text:'Siphon Life grants the Soulgorger extra powers based on your primary attack.'},
-    {name:'Dirty Tactics', slot:'off hand', skill:'lr', text:'A dying Fallen Lunatic may heal the Soulgorger and speed up its attacks (20% chance).'},
-    {name:'Pointed Respite', slot:'main hand 2', skill:'dpo', text:'Portal summons a chieftain that heals demons and boosts their attack speed.'},
-    {name:"Master's Furor", slot:'off hand 2', skill:'dpo', text:'Portal can summon a Hellflyer with a following vortex. Awakened: more Portal damage.'},
-    {name:'Ridicule the Flames', slot:'helm', skill:'sg', text:'Soulgorger deals more damage to burning enemies.'},
-    {name:"Legion's Leavings", slot:'chest', skill:'bo', text:'Blood Offering creates shadow clones of the Soulgorger that keep its buffs.'},
-    {name:'Battleweight', slot:'shoulders', skill:'sg', text:'Soulgorger attacks make enemies take more damage from your summons, 15 stacks (5 on players).'},
-    {name:'Tattertooth Chausses', slot:'legs', skill:'sg', text:'Devour heals the Soulgorger and raises its crit chance.'}
+  // essence database: from sam's essence transfer screens (have = extracted); no "have" = only seen in the guide
+  var ESSENCES = [
+    {name:"Gorewyrn", slot:"off hand", skill:"dpa", pct:0, have:true, text:"Demonic Pact heals you and allies, removes loss of control and silence, gives immunity and damage reduction. Cooldown -7.2%."},
+    {name:"Harmonized Screams", slot:"off hand", skill:"ws", pct:18, have:false, text:"Warp Strike infuses Soulgorger; primary attacks send blast waves and enemies take more damage from you. +18% Warp Strike damage. Drops: Inferno XIV+."},
+    {name:"Master's Furor", slot:"off hand", skill:"dpo", pct:18, have:false, text:"Portal summons a Branded One that stuns, clones itself and dash strikes. +18% Demonic Portal damage. Drops: Inferno XIII+."},
+    {name:"Shadowed in Light", slot:"off hand", skill:"ws", pct:18, have:true, text:"Soulgorger goes into a portal; an echo strikes enemies whenever you damage them. +18% Warp Strike damage."},
+    {name:"Iron Reins", slot:"off hand", skill:"ws", pct:18, have:true, text:"Soulgorger leaps to a target, damages, stuns, and enemies take more damage from you. +18% Warp Strike damage."},
+    {name:"Dirty Tactics", slot:"off hand", skill:"lr", pct:9, have:false, text:"Dying Fallen Lunatics have a 20% chance to leave a soul: Soulgorger heals 8% and attacks 35% faster for 3s. +9% Lunatic Rush damage. Drops: Inferno X+."},
+    {name:"Jawless Grin", slot:"off hand", skill:"ie", pct:0, have:true, text:"Infernal Eruption deals 38% more damage to burning enemies."},
+    {name:"Muse of Blasphemies", slot:"off hand", skill:"ws", pct:18, have:true, text:"Soulgorger leaps through a portal, then stuns with a tail sweep. +18% Warp Strike damage."},
+    {name:"Cruel Destination", slot:"off hand", skill:"ss", pct:0, have:true, text:"Spiteful Sacrifice crit chance +7.6% for 4s each time you take damage, 5 stacks."},
+    {name:"Shornhollow", slot:"off hand", skill:"dpa", pct:0, have:true, text:"Demonic Pact costs life for more damage and speed for you and summons; you take more damage. Cooldown -7.2%."},
+    {name:"Damnation Bond", slot:"off hand", skill:"ws", pct:18, have:false, text:"You vanish and control Soulgorger as it charges and stomps. +18% Warp Strike damage. Drops: Inferno XV+."},
+    {name:"Flensed Skull of Klavar", slot:"off hand", skill:"dpo", pct:18, have:true, text:"Portal summons a Hellflyer whose vortex follows enemies. +18% Demonic Portal damage."},
+    {name:"Bloody Surrogate", slot:"main hand", skill:"sl", pct:0, have:true, text:"Sacrifices Soulgorger to heal you and remove harmful and knockback effects. Siphon Life cooldown -7.2%."},
+    {name:"Unending Darkness", slot:"main hand", skill:"dd", pct:0, have:false, text:"Restores all Sacrificial Power on the Sacrificial Power cast, but 30% less damage. Cooldown -3.6%. Drops: Inferno XIV+."},
+    {name:"Cruentation Razor", slot:"main hand", skill:"sl", pct:0, have:false, text:"Less primary damage; Soulgorger attacks faster and gains powers based on your primary attack. Siphon Life cooldown -7.2%. Drops: Inferno XIII+."},
+    {name:"Crash and Burn", slot:"main hand", skill:"ba", pct:18, have:true, text:"Burning Ascent is channeled; you steer the Hellflyer, blasting enemies below. +18% Burning Ascent damage."},
+    {name:"Harsh Discipline", slot:"main hand", skill:"ba", pct:0, have:true, text:"Breaks free of control, damages enemies in your path, shield at the end. Cooldown -7.2%."},
+    {name:"Bloodfray", slot:"main hand", skill:"lp", pct:0, have:true, text:"Lash of Pain burns give +8% primary attack speed for 4s, 5 stacks."},
+    {name:"Torment Anew", slot:"main hand", skill:"hb", pct:0, have:true, text:"Hellfire Bolt also burns: 2,894/s for 3s, 3 stacks (damage increased by 90%)."},
+    {name:"Cavalier Cutter", slot:"main hand", skill:"sg", pct:0, have:true, text:"Instead of dying, Soulgorger gets 4s of frenzy: +28.5% damage and speed."},
+    {name:"Clawing End", slot:"main hand", skill:"sl", pct:0, have:true, text:"A ritual fills as you take damage, then gives shield, attack speed and damage. Siphon Life cooldown -7.2%."},
+    {name:"Pointed Respite", slot:"main hand", skill:"dpo", pct:18, have:true, text:"Portal summons a Fetish Chieftain: faster primary attacks and healing for summons. +18% Demonic Portal damage."},
+    {name:"Return to Ruin", slot:"main hand", skill:"sg", pct:9, have:false, text:"1 Sacrificial Power when Soulgorger takes damage, once per second. +9% Soulgorger damage. Drops: Inferno XV+."},
+    {name:"Mordscrape", slot:"main hand", skill:"dpo", pct:18, have:true, text:"Portal summons a Doombound Cabalist firing exploding, burning hellfire. +18% Demonic Portal damage."},
+    {name:"Flood the Flames", slot:"legs", skill:"ie", pct:9, have:true, text:"Slows 15% for 3s, 3 stacks. +9% Infernal Eruption damage."},
+    {name:"Itinerant Spite", slot:"legs", skill:"ss", pct:18, have:false, text:"Primary attacks hurl dark swords; every third one blinks you forward. +18% Spiteful Sacrifice damage. Drops: Inferno XIV+."},
+    {name:"Margin of Error", slot:"legs", skill:"ie", pct:0, have:true, text:"Infernal Eruption range +29%."},
+    {name:"Supply and Demand", slot:"legs", skill:"tg", pct:18, have:true, text:"Shield; takes Soulgorger to make demonic hands that attack with your primary. +18% Tyrant's Grasp damage."},
+    {name:"Helltracker", slot:"legs", skill:"sg", pct:9, have:false, text:"Soulgorger +30% crit damage per active Devour evolution. +9% Soulgorger damage. Drops: Inferno XIII+."},
+    {name:"Woe Beclaimed", slot:"legs", skill:"tg", pct:0, have:true, text:"Crushes and locks enemies, but you cannot move or attack either. Cooldown -7.2%."},
+    {name:"Pyrestorm", slot:"legs", skill:"ss", pct:18, have:false, text:"Drains life to fire piercing blades with damage over time. +18% Spiteful Sacrifice damage. Drops: Inferno VII+."},
+    {name:"Pawn Lure", slot:"legs", skill:"bo", pct:11.4, have:true, text:"Blood Offering +11.4% damage per active summon, up to 5 (57%)."},
+    {name:"Rivenrile", slot:"legs", skill:"lp", pct:0, have:true, text:"Lash of Pain breaks armor: enemies take 15.2% more damage, 3 stacks."},
+    {name:"Measured Halves", slot:"legs", skill:"ss", pct:18, have:true, text:"Spiteful Sacrifice is channeled while moving, hurling dark swords. +18% Spiteful Sacrifice damage."},
+    {name:"First Blood's Reward", slot:"legs", skill:"ss", pct:18, have:false, text:"Empowers you or summons; shadow bolts fall on damaged enemies. +18% Spiteful Sacrifice damage. Drops: Inferno XV+."},
+    {name:"Tattertooth Chausses", slot:"legs", skill:"sg", pct:0, have:true, text:"Devour heals Soulgorger 15% and gives +28.5% crit chance for 4s."},
+    {name:"Painstaking Experiment", slot:"chest", skill:"lp", pct:0, have:true, text:"Lash of Pain +38% crit chance against enemies with damage over time."},
+    {name:"Hardened Heart", slot:"chest", skill:"ss", pct:0, have:false, text:"Spiteful Sacrifice hits give +10% primary attack speed for 2s, 3 stacks. Drops: Inferno XIV+."},
+    {name:"Ridicule the Flames", slot:"helm", skill:"sg", pct:0, text:"Soulgorger deals more damage to burning enemies."},
+    {name:"Legion's Leavings", slot:"chest", skill:"bo", pct:0, text:"Blood Offering creates shadow clones of the Soulgorger that keep its buffs."},
+    {name:"Battleweight", slot:"shoulders", skill:"sg", pct:0, text:"Soulgorger attacks make enemies take more damage from your summons, 15 stacks (5 on players)."}
   ];
+  var GUIDE = [['main hand','Cruentation Razor'],['off hand','Dirty Tactics'],['main hand 2','Pointed Respite'],['off hand 2',"Master's Furor"],['helm','Ridicule the Flames'],['chest',"Legion's Leavings"],['shoulders','Battleweight'],['legs','Tattertooth Chausses']];
+  function base(slot){ return slot.replace(' 2', ''); }
   var KEY = 'diablo-v1', state = {primary:'lr', picks:['bo','tg','dd','dpo'], demon:'hulk', rate:1, gear:{}, own:[]};
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  var SHEET_URL = ''; // apps script web app link
+  var sync;
+  function store(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function save(){ store(); sync.changed(); }
   function $(id){ return document.getElementById(id); }
   function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function skill(id){ return SKILLS.filter(function(s){ return s.id === id; })[0]; }
@@ -160,16 +199,20 @@
     }
     return null;
   }
-  function essences(){ return GUIDE.concat(state.own); }
+  function essences(){ return ESSENCES.concat(state.own); }
+  function find(slot, name){ return essences().filter(function(x){ return base(x.slot) === base(slot) && x.name === name; })[0]; }
+  // torment anew adds its own burn instead of a percentage
+  function burn(){ return 2894 * Math.min(3, 3 * (+state.rate || 1)); }
+  function extra(id){ return id === 'hb' && SLOTS.some(function(s){ return state.gear[s] && state.gear[s].name === 'Torment Anew'; }) ? burn() : 0; }
   function bonus(id){
     return SLOTS.reduce(function(sum, slot){
       var g = state.gear[slot];
       if (!g || !g.name) return sum;
-      var e = essences().filter(function(x){ return x.slot === slot && x.name === g.name; })[0];
+      var e = find(slot, g.name);
       return e && e.skill === id ? sum + (+g.pct || 0) : sum;
     }, 0);
   }
-  function value(id){ var d = dps(id, state.demon); return d === null ? null : d * (1 + bonus(id) / 100); }
+  function value(id){ var d = dps(id, state.demon); return d === null ? null : d * (1 + bonus(id) / 100) + extra(id); }
 
   function result(){
     var total = 0, box = $('break'), seen = {};
@@ -204,9 +247,9 @@
       var g = state.gear[slot] || (state.gear[slot] = {name:'', pct:0});
       var row = el('div', 'two'), a = el('div'), b = el('div', 'narrow'), s = el('select'), p = el('input');
       s.setAttribute('aria-label', slot + ' essence'); p.setAttribute('aria-label', slot + ' damage percent');
-      fill(s, [['', '— none —']].concat(essences().filter(function(e){ return e.slot === slot; }).map(function(e){ return [e.name, e.name]; })), g.name);
+      fill(s, [['', '— none —']].concat(essences().filter(function(e){ return base(e.slot) === base(slot); }).map(function(e){ return [e.name, e.name + (e.have === false ? ' (not yet)' : '')]; })), g.name);
       p.type = 'number'; p.min = 0; p.inputMode = 'decimal'; p.value = g.pct || ''; p.placeholder = '%';
-      s.onchange = function(){ g.name = s.value; save(); result(); };
+      s.onchange = function(){ var e = find(slot, s.value); g.name = s.value; g.pct = e && e.pct || 0; p.value = g.pct || ''; save(); result(); };
       p.oninput = function(){ g.pct = +p.value || 0; save(); result(); };
       a.append(el('label', '', slot), s); b.append(el('label', '', 'damage %'), p); row.append(a, b);
       $('gear').append(row);
@@ -216,7 +259,8 @@
     $('elist').textContent = '';
     essences().forEach(function(e){
       var card = el('div', 'card'), own = state.own.indexOf(e) >= 0;
-      card.append(el('b', '', e.name), el('div', 'muted', e.slot + ' · ' + skill(e.skill).name + (own ? ' · yours' : ' · guide')), el('p', '', e.text || ''));
+      var tag = own ? 'added by you' : e.have ? 'you have it' : e.have === false ? 'not yet' : 'guide';
+      card.append(el('b', '', e.name), el('div', 'muted', base(e.slot) + ' · ' + skill(e.skill).name + ' · ' + tag), el('p', '', e.text || ''));
       if (own) { var x = el('button', 'btn ghost', 'delete'); x.type = 'button'; x.onclick = function(){ if (!confirm('delete ' + e.name + '?')) return; state.own.splice(state.own.indexOf(e), 1); save(); gear(); elist(); result(); }; card.append(x); }
       $('elist').append(card);
     });
@@ -230,24 +274,48 @@
   $('primary').onchange = function(){ state.primary = this.value; save(); result(); };
   $('demon').onchange = function(){ state.demon = this.value; save(); result(); };
   $('rate').oninput = function(){ state.rate = +this.value || 1; save(); result(); };
-  // damage adds up skill by skill, so the best four are simply the four highest
+  // best essences you have for one set of skills: two per hand, one for chest and legs
+  function bestGear(ids){
+    var gear = {}, gain = 0, demonBest = {};
+    [['main hand','main hand 2'],['off hand','off hand 2'],['chest'],['legs']].forEach(function(slots){
+      var list = essences().filter(function(e){ return base(e.slot) === slots[0] && e.have; }).map(function(e){
+        var v = ids.indexOf(e.skill) < 0 ? 0 : e.name === 'Torment Anew' ? burn() : dps(e.skill, state.demon) * (e.pct || 0) / 100;
+        return {e:e, v:v};
+      }).filter(function(x){ return x.v > 0; }).sort(function(a, b){ return b.v - a.v; });
+      slots.forEach(function(s, i){ var x = list[i]; gear[s] = x ? {name:x.e.name, pct:x.e.pct} : {name:'', pct:0}; if (x) gain += x.v; });
+    });
+    return {gear:gear, gain:gain};
+  }
+  // tries every primary + four skills together with the essences that suit them
   $('best').onclick = function(){
     state.demon = ['hulk','lord','soldier'].sort(function(a, b){ return dps('dpo', b) - dps('dpo', a); })[0];
-    state.primary = value('hb') > value('lr') ? 'hb' : 'lr';
-    state.picks = actives.map(function(s){ return s.id; }).filter(function(id){ return value(id) > 0; })
-      .sort(function(a, b){ return value(b) - value(a); }).slice(0, 4);
-    save(); loadout(); result();
+    var pool = actives.map(function(s){ return s.id; }).filter(function(id){ return dps(id, state.demon) > 0; }), best = null;
+    ['hb','lr'].forEach(function(primary){
+      (function choose(start, picks){
+        if (picks.length === 4) {
+          var ids = ['sg', primary].concat(picks), g = bestGear(ids);
+          var total = g.gain + ids.reduce(function(sum, id){ return sum + dps(id, state.demon); }, 0);
+          if (!best || total > best.total) best = {total:total, primary:primary, picks:picks, gear:g.gear};
+          return;
+        }
+        for (var i = start; i < pool.length; i++) choose(i + 1, picks.concat(pool[i]));
+      })(0, []);
+    });
+    state.primary = best.primary;
+    state.picks = best.picks.sort(function(a, b){ return dps(b, state.demon) - dps(a, state.demon); });
+    Object.assign(state.gear, best.gear);
+    save(); loadout(); gear(); result();
   };
   $('load').onclick = function(){
     state.primary = 'lr'; state.picks = ['dpo','bo','sl','ws'];
-    GUIDE.forEach(function(e){ var g = state.gear[e.slot]; state.gear[e.slot] = {name:e.name, pct: g && g.name === e.name ? g.pct : 0}; });
+    GUIDE.forEach(function(p){ var e = find(p[0], p[1]); state.gear[p[0]] = {name:p[1], pct: e && e.pct || 0}; });
     save(); loadout(); gear(); result(); show('mix');
   };
   $('form').onsubmit = function(ev){
     ev.preventDefault();
     var name = $('eName').value.trim(), slot = $('eSlot').value;
     if (!name) return;
-    if (essences().some(function(e){ return e.slot === slot && e.name.toLowerCase() === name.toLowerCase(); })) { alert('that essence is already in the list'); return; }
+    if (essences().some(function(e){ return base(e.slot) === slot && e.name.toLowerCase() === name.toLowerCase(); })) { alert('that essence is already in the list'); return; }
     state.own.push({name:name, slot:slot, skill:$('eSkill').value, text:$('eText').value.trim()});
     save(); this.reset(); gear(); elist();
   };
@@ -256,7 +324,7 @@
   function info(title, lines){ var c = el('div'); c.append(el('h2', '', title)); lines.forEach(function(t){ c.append(el('p', '', t)); }); return c; }
   $('guide').append(
     info('skills', ['Lunatic Rush (primary), Demonic Portal, Blood Offering, Siphon Life, Warp Strike. Keep Soulgorger out.']),
-    info('essences', GUIDE.map(function(e){ return e.slot + ': ' + e.name; }).concat(['on players, swap the helm for Together in Peril.'])),
+    info('essences', GUIDE.map(function(p){ return p[0] + ': ' + p[1]; }).concat(['on players, swap the helm for Together in Peril.'])),
     info('sets', ["Shepherd's Call to Wolves (6 pieces) + Vithu's Urges (2 pieces)."]),
     info('top gems listed', ['5-star: Roiling Consequence, Blood-Soaked Jade, Hellbound Desire, Wulfheort (recommended here).','2-star: Pain Clasp, Mother\'s Lament, Fervent Fang.']),
     info('paragon & legendary skill', ['Slinger · Lightning Rod.']),
@@ -268,10 +336,32 @@
     s.text.forEach(function(t){ card.append(el('p', '', t)); });
     $('skills').append(card);
   });
-  fill($('eSlot'), SLOTS.map(function(s){ return [s, s]; }), SLOTS[0]);
+  fill($('eSlot'), SLOTS.filter(function(s){ return s === base(s); }).map(function(s){ return [s, s]; }), SLOTS[0]);
   fill($('eSkill'), SKILLS.map(function(s){ return [s.id, s.name]; }), 'sg');
   $('form').addEventListener('reset', function(){ setTimeout(function(){ $('eSkill').value = 'sg'; }); });
   loadout(); gear(); elist(); result(); show('mix');
+  sync = sheetSync({
+    url: SHEET_URL, sheet: 'https://docs.google.com/spreadsheets/d/1MOm6aiti6LMj5jw1G2bXAOIebVpPQw8a7jLwzzMcIJA/edit', key: KEY,
+    get: function(){ return state; },
+    set: function(s){ Object.assign(state, s); store(); loadout(); gear(); elist(); result(); },
+    merge: function(local, remote){
+      var id = function(e){ return e.slot + '|' + e.name.toLowerCase(); }, have = {}, own = (remote.own || []).slice();
+      own.forEach(function(e){ have[id(e)] = 1; });
+      local.own.forEach(function(e){ if (!have[id(e)]) own.push(e); });
+      return Object.assign({}, remote, {own: own});
+    },
+    hasData: function(){ return true; },
+    tables: function(){
+      return {
+        'Skills': [['Skill','Rank','Type','Cooldown (s)','Details']].concat(SKILLS.map(function(s){ return [s.name, String(s.rank), s.type, String(s.cd || ''), s.text.join('\n')]; })),
+        'Essences': [['Name','Slot','Boosts','Damage % counted','Have','Effect']].concat(essences().map(function(e){ return [e.name, base(e.slot), skill(e.skill).name, String(e.pct || ''), state.own.indexOf(e) >= 0 ? 'added' : e.have ? 'yes' : e.have === false ? 'no' : '', e.text || '']; })),
+        'Loadout': [['Choice','Value','Damage %'], ['primary attack', skill(state.primary).name, '']]
+          .concat(state.picks.map(function(p, i){ return ['skill ' + (i + 1), skill(p).name, '']; }))
+          .concat([['portal demon', DEMONS[state.demon], ''], ['attacks per second', String(state.rate), '']])
+          .concat(SLOTS.map(function(s){ var g = state.gear[s] || {}; return [s, g.name || '', String(g.pct || '')]; }))
+      };
+    }
+  });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){});
 })();
 </script>

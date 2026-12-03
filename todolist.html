@@ -62,12 +62,15 @@
   <div class="summary" id="summary"></div>
   <div id="list"></div>
 </div>
+<script src="/sheetsync.js"></script>
 <script>
 (function(){
-  var KEY = 'todolist-v1', items = [];
+  var KEY = 'todolist-v1', items = [], sync;
+  var SHEET_URL = ''; // apps script web app link
   try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
   var list = document.getElementById('list'), input = document.getElementById('input'), search = document.getElementById('search');
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) { alert('could not save on this device'); } }
+  function store(){ try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) { alert('could not save on this device'); } }
+  function save(){ store(); sync.changed(); }
   function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === 'button') n.type = 'button'; return n; }
   function chip(item, field, icon, off, on){
     var b = el('button', 'chip', item[field] ? icon + ' ✓' : icon);
@@ -115,6 +118,19 @@
   };
   search.oninput = render;
   render();
+  sync = sheetSync({
+    url: SHEET_URL, sheet: 'https://docs.google.com/spreadsheets/d/1Lb_fXEsbhZjKrYCJHHNaq3NEdhBX3VvbndeaCwk_-5M/edit', key: KEY,
+    get: function(){ return {items: items}; },
+    set: function(s){ items = s.items || []; store(); render(); },
+    merge: function(local, remote){
+      var have = {}, all = (remote.items || []).slice();
+      all.forEach(function(x){ have[x.name.toLowerCase()] = 1; });
+      local.items.forEach(function(x){ if (!have[x.name.toLowerCase()]) all.push(x); });
+      return {items: all};
+    },
+    hasData: function(){ return items.length > 0; },
+    tables: function(){ return {'Things': [['Thing','Description','Bought','In luggage']].concat(items.map(function(x){ return [x.name, x.desc || '', x.bought ? 'yes' : '', x.packed ? 'yes' : '']; }))}; }
+  });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){});
 })();
 </script>
