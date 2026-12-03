@@ -659,7 +659,7 @@ function renderTables(){
         <td style="padding:6px 8px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
             <span>${p.name}</span>
-            <button type="button" class="cart-add-btn" data-add-cart="${p.name.replace(/"/g, '&quot;')}">${cartQty > 0 ? `&#2F6B4F; ${cartQty}` : '+ Cart'}</button>
+            <button type="button" class="cart-add-btn" data-add-cart="${p.name.replace(/"/g, '&quot;')}">${cartQty > 0 ? `&#128722; ${cartQty}` : '+ Cart'}</button>
           </div>
         </td>
         <td data-label="Site price" style="text-align:right;padding:6px 8px;color:var(--ink-soft)">${formatNTD(p.ntd)}</td>
