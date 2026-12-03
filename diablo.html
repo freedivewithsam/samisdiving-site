@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B8CEC2">
+<title>diablo warlock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#B8CEC2;--card:#F8E6CE;--ink:#16302E;--ink-soft:#4C6560;--rose-line:#E0C3AE}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;overflow-x:clip}
+  body{background:var(--bg);color:var(--ink);font-family:'Poppins',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:1.45;min-height:100vh;text-transform:lowercase}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px 80px}
+  .top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 0 10px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  h1{font-weight:600;font-size:26px;margin:0}
+  h2{font-size:17px;margin:0 0 8px}
+  .nav-btn{text-decoration:none;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  button{font-family:inherit;cursor:pointer;color:var(--ink)}
+  .tab-btn{padding:7px 10px;font-size:12.5px;font-weight:600}
+  .card{background:var(--card);padding:14px;margin-bottom:10px}
+  label{display:block;font-size:12px;color:var(--ink-soft);margin:8px 0 3px}
+  select,input{width:100%;min-width:0;font-family:inherit;font-size:16px;color:var(--ink);padding:8px 10px}
+  .two{display:flex;gap:8px}.two>*{flex:1;min-width:0}.two>.narrow{flex:0 0 86px}
+  .line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--rose-line)}
+  .line b{white-space:nowrap}
+  .total{font-size:24px;font-weight:700}
+  .muted{font-size:12.5px;color:var(--ink-soft)}
+  .btn{padding:9px 18px;margin-top:10px;font-size:14px}
+  p{margin:6px 0}
+</style>
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <header><h1>diablo warlock</h1><a class="nav-btn" href="/nav">← nav</a></header>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn" data-tab="mix">mix &amp; match</button>
+      <button type="button" class="tab-btn" data-tab="build">best build</button>
+      <button type="button" class="tab-btn" data-tab="skills">skills</button>
+      <button type="button" class="tab-btn" data-tab="essences">essences</button>
+    </div>
+  </div>
+
+  <section id="mix">
+    <div class="card">
+      <h2>your loadout</h2>
+      <label for="primary">primary attack</label><select id="primary"></select>
+      <div id="picks"></div>
+      <label for="demon">demonic portal demon</label><select id="demon"></select>
+      <label for="rate">attacks per second (you and demons) – my assumption, change it</label>
+      <input id="rate" type="number" min="0.1" step="0.1" inputmode="decimal">
+      <button type="button" class="btn btn-primary" id="best">find highest damage</button>
+    </div>
+    <div class="card"><h2>gear essences</h2><div id="gear"></div>
+      <p class="muted">type the damage % shown on your own essence. 0 means no bonus is counted. a bonus only counts when its skill is in the loadout.</p></div>
+    <div class="card"><div class="muted">estimated single-target damage per second</div><div class="total" id="total"></div><div id="break"></div></div>
+    <div class="card muted">
+      <p>this is an estimate from your tooltip numbers, for comparing combos. it is not the in-game dps: crits, gems, sets, resistances and most synergies are not counted.</p>
+      <p>assumptions: cooldown skills are cast as soon as ready; damage over time counts once per cast; devouring darkness is fully charged; blood offering explodes one demon per second; demonic pact's 13,617 is the total per cast; infernal eruption hits once; thornstriders, ultimates and sacrificial power bonuses are left out.</p>
+    </div>
+  </section>
+
+  <section id="build">
+    <div class="card">
+      <h2>raid summoner (single target)</h2>
+      <p>one guide only: <a href="https://www.mbakerdiabloimmortalguides.com/summoner-warlock-guide" target="_blank" rel="noopener">mbaker's summoner warlock guide</a>, which recommends it for high single-target damage. the page has no update date.</p>
+      <button type="button" class="btn btn-primary" id="load">load into mix &amp; match</button>
+      <p class="muted">the estimate can't score this build fully: siphon life's numbers are missing and its minion synergies aren't in tooltips.</p>
+    </div>
+    <div class="card" id="guide"></div>
+  </section>
+
+  <section id="skills"></section>
+
+  <section id="essences">
+    <div class="card"><h2>add your own essence</h2>
+      <form id="form">
+        <label for="eName">name</label><input id="eName" required autocomplete="off">
+        <div class="two"><div><label for="eSlot">slot</label><select id="eSlot"></select></div>
+        <div><label for="eSkill">boosts</label><select id="eSkill"></select></div></div>
+        <label for="eText">effect</label><input id="eText" autocomplete="off">
+        <button type="submit" class="btn btn-primary">add essence</button>
+      </form>
+      <p class="muted">your added essences are saved on this device only.</p>
+    </div>
+    <div id="elist"></div>
+  </section>
+</div>
+<script>
+(function(){
+  // skill database: one entry per skill, numbers copied from in-game tooltips (3 dec 2026)
+  var SKILLS = [
+    {id:'sg', name:'Soulgorger', rank:13, type:'passive · summon', cd:12, text:['Primary attacks: 16,178–24,804.','Pummeling Eruption (8s): 12,134 + 14,830, stuns 1s and knocks back (not players).','Voracious Sacrifice (12s): below 50% life, it gives 10% of its life to restore 30,981 to you.','Ferocious Leap (3s): drag off primary attack to leap.','Devour: evolves by eating your demons.']},
+    {id:'hb', name:'Hellfire Bolt', rank:6, type:'primary', text:['10,839 per bolt. Move while attacking, slower.','Ultimate Rain of Chaos (12s): meteors 3,387 to up to 2 enemies; primary attack calls larger meteors for 16,259.']},
+    {id:'lr', name:'Lunatic Rush', rank:13, type:'primary', text:['Fallen Lunatic explodes for 10,785.','Ultimate Lunatic Legion (12s): 3 lunatics, 13,482.']},
+    {id:'bo', name:'Blood Offering', rank:2, type:'damage', cd:1.5, text:['Toggle. Takes 10% life from all demons every second; they explode for 13,549 plus bleed 4,064/s for 3s.']},
+    {id:'bg', name:'Brimstone Gateway', rank:7, type:'dash', cd:9, text:['Linked portals for 9s; you and allies can teleport, once every 3s. No damage.']},
+    {id:'ba', name:'Burning Ascent', rank:13, type:'dash · buff', cd:9, text:['Hellflyer breathes fire and carries you; then +40% movement speed for 3s. 2 charges.','No damage number in the screenshot.']},
+    {id:'dpa', name:'Demonic Pact', rank:2, type:'summon · heal', cd:15, text:['Costs 5% current life. Twisted Shaman for you and nearby allies, 9s.','3 hellfire bolts, 13,617 damage.','Below 50% life the shaman sacrifices itself to heal 28,596.']},
+    {id:'dpo', name:'Demonic Portal', rank:14, type:'damage · summon', cd:9, text:['2 charges. Summons one of the demons below.','Demonic Soldier: 3 soldiers, 12s, attacks 5,419.','Bloodlord: charge 10,839 + slam 17,614, stun 2s. Devour (18s): Soulgorger charge 17,614 + 17,614, 6s cooldown.','Rasplet Hulk: 4 strikes of 10,162, bleed 2,032/s 3s, stun 2s. Devour (18s): Soulgorger attacks 25,202 + bleed 2,032/s, ending dash 33,874.']},
+    {id:'dd', name:'Devouring Darkness', rank:4, type:'gather · damage · charge', cd:9, text:['Pull 9,484, then 1–5 explosions of 9,484. Charging costs 2% current life per 0.1s.','Sacrificial Power: full charge, +6,774 and burn 2,167/s for 3s.']},
+    {id:'hs', name:'Hellswarm', rank:14, type:'damage · summon', cd:9, text:['Swarm 21,679, plague 1,354/s for 5s.','Infected kills hatch Plagued Thornstrider (9s, 5,419), up to 3; extras heal Soulgorger 18,292.']},
+    {id:'ie', name:'Infernal Eruption', rank:10, type:'damage · charge', cd:9, text:['Geysers for 5s: 12,194, burn 2,764/s for 3s. Charging makes the area smaller.','Summons hit are engulfed: 6,774/s and burn 2,764/s for 3s.']},
+    {id:'lp', name:'Lash of Pain', rank:14, type:'damage · buff', cd:9, text:['Chains 15,988 + 15,988, knock up.','Summons in the area lose 5% max life, gain +25% attack speed and damage for 4s.']},
+    {id:'sl', name:'Siphon Life', rank:4, type:'numbers missing', text:['No detail screenshot yet, so it is not counted in the estimate.']},
+    {id:'ss', name:'Spiteful Sacrifice', rank:4, type:'damage · buff', cd:12, text:['5s: primary attacks cost 1% current life and open 2 rifts, 4,718 each.','Sacrificial Power: rifts open automatically, 9,437, faster with attack speed. The bar fills from damage taken.']},
+    {id:'tg', name:"Tyrant's Grasp", rank:2, type:'damage', cd:9, text:['Grab 9,390, crush 21,462, slam 28,171.']},
+    {id:'ws', name:'Warp Strike', rank:11, type:'damage', cd:6, text:['Soulgorger leaps through a portal: 14,904, knock up, +40% attack speed 3.5s. 3 charges.']}
+  ];
+  var DEMONS = {hulk:'Rasplet Hulk', lord:'Bloodlord', soldier:'Demonic Soldier'};
+  var SLOTS = ['main hand','off hand','main hand 2','off hand 2','helm','chest','shoulders','legs'];
+  // essences from the one guide; the guide gives no percentages
+  var GUIDE = [
+    {name:'Cruentation Razor', slot:'main hand', skill:'sl', text:'Siphon Life grants the Soulgorger extra powers based on your primary attack.'},
+    {name:'Dirty Tactics', slot:'off hand', skill:'lr', text:'A dying Fallen Lunatic may heal the Soulgorger and speed up its attacks (20% chance).'},
+    {name:'Pointed Respite', slot:'main hand 2', skill:'dpo', text:'Portal summons a chieftain that heals demons and boosts their attack speed.'},
+    {name:"Master's Furor", slot:'off hand 2', skill:'dpo', text:'Portal can summon a Hellflyer with a following vortex. Awakened: more Portal damage.'},
+    {name:'Ridicule the Flames', slot:'helm', skill:'sg', text:'Soulgorger deals more damage to burning enemies.'},
+    {name:"Legion's Leavings", slot:'chest', skill:'bo', text:'Blood Offering creates shadow clones of the Soulgorger that keep its buffs.'},
+    {name:'Battleweight', slot:'shoulders', skill:'sg', text:'Soulgorger attacks make enemies take more damage from your summons, 15 stacks (5 on players).'},
+    {name:'Tattertooth Chausses', slot:'legs', skill:'sg', text:'Devour heals the Soulgorger and raises its crit chance.'}
+  ];
+  var KEY = 'diablo-v1', state = {primary:'lr', picks:['bo','tg','dd','dpo'], demon:'hulk', rate:1, gear:{}, own:[]};
+  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function $(id){ return document.getElementById(id); }
+  function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function skill(id){ return SKILLS.filter(function(s){ return s.id === id; })[0]; }
+  function fill(sel, pairs, value){ sel.textContent = ''; pairs.forEach(function(p){ var o = el('option', '', p[1]); o.value = p[0]; sel.append(o); }); sel.value = value; }
+  var actives = SKILLS.filter(function(s){ return ['sg','hb','lr'].indexOf(s.id) < 0; });
+
+  // damage per second for one skill; null = not enough data
+  function dps(id, demon){
+    var r = +state.rate || 1;
+    switch (id) {
+      case 'sg': return (16178 + 24804) / 2 * r + (12134 + 14830) / 8;
+      case 'hb': return 10839 * r;
+      case 'lr': return 10785 * r;
+      case 'bo': return 13549 + 4064;
+      case 'bg': case 'ba': return 0;
+      case 'dpa': return 13617 / 15;
+      case 'dpo':
+        if (demon === 'soldier') return 3 * 5419 * r;
+        if (demon === 'lord') return (10839 + 17614) / 9;
+        return (4 * 10162 + 2032 * 3) / 9;
+      case 'dd': return 9484 * 6 / 9;
+      case 'hs': return (21679 + 1354 * 5) / 9;
+      case 'ie': return (12194 + 2764 * 3) / 9;
+      case 'lp': return 15988 * 2 / 9;
+      case 'ss': return 2 * 4718 * r * 5 / 12;
+      case 'tg': return (9390 + 21462 + 28171) / 9;
+      case 'ws': return 14904 / 6;
+    }
+    return null;
+  }
+  function essences(){ return GUIDE.concat(state.own); }
+  function bonus(id){
+    return SLOTS.reduce(function(sum, slot){
+      var g = state.gear[slot];
+      if (!g || !g.name) return sum;
+      var e = essences().filter(function(x){ return x.slot === slot && x.name === g.name; })[0];
+      return e && e.skill === id ? sum + (+g.pct || 0) : sum;
+    }, 0);
+  }
+  function value(id){ var d = dps(id, state.demon); return d === null ? null : d * (1 + bonus(id) / 100); }
+
+  function result(){
+    var total = 0, box = $('break'), seen = {};
+    box.textContent = '';
+    ['sg', state.primary].concat(state.picks).forEach(function(id){
+      if (!id) return;
+      var s = skill(id), v = value(id), dup = seen[id]; seen[id] = 1;
+      var line = el('div', 'line');
+      line.append(el('span', '', s.name + (id === 'dpo' ? ' · ' + DEMONS[state.demon] : '') + (bonus(id) ? ' (+' + bonus(id) + '%)' : '')),
+        el('b', '', dup ? 'picked twice' : v === null ? 'no data' : id === 'ba' ? 'no number' : Math.round(v).toLocaleString('en-US')));
+      box.append(line);
+      if (!dup && v) total += v;
+    });
+    $('total').textContent = Math.round(total).toLocaleString('en-US');
+  }
+
+  function loadout(){
+    fill($('primary'), [['lr','Lunatic Rush'],['hb','Hellfire Bolt']], state.primary);
+    fill($('demon'), Object.keys(DEMONS).map(function(k){ return [k, DEMONS[k]]; }), state.demon);
+    $('rate').value = state.rate;
+    $('picks').textContent = '';
+    state.picks.forEach(function(id, i){
+      var l = el('label', '', 'skill ' + (i + 1)), s = el('select'); s.id = 'pick' + i; l.htmlFor = s.id;
+      fill(s, actives.map(function(a){ return [a.id, a.name]; }), id);
+      s.onchange = function(){ state.picks[i] = s.value; save(); result(); };
+      $('picks').append(l, s);
+    });
+  }
+  function gear(){
+    $('gear').textContent = '';
+    SLOTS.forEach(function(slot){
+      var g = state.gear[slot] || (state.gear[slot] = {name:'', pct:0});
+      var row = el('div', 'two'), a = el('div'), b = el('div', 'narrow'), s = el('select'), p = el('input');
+      s.setAttribute('aria-label', slot + ' essence'); p.setAttribute('aria-label', slot + ' damage percent');
+      fill(s, [['', '— none —']].concat(essences().filter(function(e){ return e.slot === slot; }).map(function(e){ return [e.name, e.name]; })), g.name);
+      p.type = 'number'; p.min = 0; p.inputMode = 'decimal'; p.value = g.pct || ''; p.placeholder = '%';
+      s.onchange = function(){ g.name = s.value; save(); result(); };
+      p.oninput = function(){ g.pct = +p.value || 0; save(); result(); };
+      a.append(el('label', '', slot), s); b.append(el('label', '', 'damage %'), p); row.append(a, b);
+      $('gear').append(row);
+    });
+  }
+  function elist(){
+    $('elist').textContent = '';
+    essences().forEach(function(e){
+      var card = el('div', 'card'), own = state.own.indexOf(e) >= 0;
+      card.append(el('b', '', e.name), el('div', 'muted', e.slot + ' · ' + skill(e.skill).name + (own ? ' · yours' : ' · guide')), el('p', '', e.text || ''));
+      if (own) { var x = el('button', 'btn ghost', 'delete'); x.type = 'button'; x.onclick = function(){ if (!confirm('delete ' + e.name + '?')) return; state.own.splice(state.own.indexOf(e), 1); save(); gear(); elist(); result(); }; card.append(x); }
+      $('elist').append(card);
+    });
+  }
+  function show(tab){
+    ['mix','build','skills','essences'].forEach(function(id){ $(id).hidden = id !== tab; });
+    document.querySelectorAll('.tab-btn').forEach(function(b){ var on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    window.scrollTo(0, 0);
+  }
+
+  $('primary').onchange = function(){ state.primary = this.value; save(); result(); };
+  $('demon').onchange = function(){ state.demon = this.value; save(); result(); };
+  $('rate').oninput = function(){ state.rate = +this.value || 1; save(); result(); };
+  // damage adds up skill by skill, so the best four are simply the four highest
+  $('best').onclick = function(){
+    state.demon = ['hulk','lord','soldier'].sort(function(a, b){ return dps('dpo', b) - dps('dpo', a); })[0];
+    state.primary = value('hb') > value('lr') ? 'hb' : 'lr';
+    state.picks = actives.map(function(s){ return s.id; }).filter(function(id){ return value(id) > 0; })
+      .sort(function(a, b){ return value(b) - value(a); }).slice(0, 4);
+    save(); loadout(); result();
+  };
+  $('load').onclick = function(){
+    state.primary = 'lr'; state.picks = ['dpo','bo','sl','ws'];
+    GUIDE.forEach(function(e){ var g = state.gear[e.slot]; state.gear[e.slot] = {name:e.name, pct: g && g.name === e.name ? g.pct : 0}; });
+    save(); loadout(); gear(); result(); show('mix');
+  };
+  $('form').onsubmit = function(ev){
+    ev.preventDefault();
+    var name = $('eName').value.trim(), slot = $('eSlot').value;
+    if (!name) return;
+    if (essences().some(function(e){ return e.slot === slot && e.name.toLowerCase() === name.toLowerCase(); })) { alert('that essence is already in the list'); return; }
+    state.own.push({name:name, slot:slot, skill:$('eSkill').value, text:$('eText').value.trim()});
+    save(); this.reset(); gear(); elist();
+  };
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.onclick = function(){ show(b.dataset.tab); }; });
+
+  function info(title, lines){ var c = el('div'); c.append(el('h2', '', title)); lines.forEach(function(t){ c.append(el('p', '', t)); }); return c; }
+  $('guide').append(
+    info('skills', ['Lunatic Rush (primary), Demonic Portal, Blood Offering, Siphon Life, Warp Strike. Keep Soulgorger out.']),
+    info('essences', GUIDE.map(function(e){ return e.slot + ': ' + e.name; }).concat(['on players, swap the helm for Together in Peril.'])),
+    info('sets', ["Shepherd's Call to Wolves (6 pieces) + Vithu's Urges (2 pieces)."]),
+    info('top gems listed', ['5-star: Roiling Consequence, Blood-Soaked Jade, Hellbound Desire, Wulfheort (recommended here).','2-star: Pain Clasp, Mother\'s Lament, Fervent Fang.']),
+    info('paragon & legendary skill', ['Slinger · Lightning Rod.']),
+    info('skill enchants', ['Demonic Portal (chance to summon an extra demon), Blood Offering (demon attack speed), Warp Strike (shorter cooldown).'])
+  );
+  SKILLS.forEach(function(s){
+    var card = el('div', 'card');
+    card.append(el('h2', '', s.name), el('div', 'muted', 'rank ' + s.rank + ' (max) · ' + s.type + (s.cd ? ' · ' + s.cd + 's cooldown' : '')));
+    s.text.forEach(function(t){ card.append(el('p', '', t)); });
+    $('skills').append(card);
+  });
+  fill($('eSlot'), SLOTS.map(function(s){ return [s, s]; }), SLOTS[0]);
+  fill($('eSkill'), SKILLS.map(function(s){ return [s.id, s.name]; }), 'sg');
+  $('form').addEventListener('reset', function(){ setTimeout(function(){ $('eSkill').value = 'sg'; }); });
+  loadout(); gear(); elist(); result(); show('mix');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){});
+})();
+</script>
+<script src="/pull.js"></script>
+</body>
+</html>
