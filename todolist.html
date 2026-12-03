@@ -37,8 +37,10 @@
   .x{border:0;background:none;color:var(--ink-soft);font-size:20px;line-height:1;padding:2px 6px}
   .desc{display:block;width:100%;margin-top:8px;font-family:inherit;font-size:16px;line-height:1.4;padding:8px 12px;resize:none;overflow:hidden;text-transform:none}
   .desc::placeholder{text-transform:lowercase}
-  .checks{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .chip{min-width:64px;height:42px;background:#F1D9C2;border:1.5px solid #DCC3AE;border-radius:999px;padding:0 14px;font-size:20px;font-weight:700}
+  .item{display:flex;gap:10px;align-items:center}
+  .main{flex:1;min-width:0}
+  .checks{display:flex;flex-direction:column;gap:8px;flex:none}
+  .chip{width:66px;height:42px;background:#F1D9C2;border:1.5px solid #DCC3AE;border-radius:999px;padding:0;font-size:20px;font-weight:700}
   .chip[aria-pressed=false]{filter:grayscale(1);opacity:.5}
   .chip[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
   .empty{text-align:center;color:var(--ink-soft);padding:30px 0}
@@ -87,7 +89,9 @@
       desc.setAttribute('aria-label', 'description of ' + item.name);
       desc.oninput = function(){ item.desc = desc.value; save(); grow(desc); };
       checks.append(chip(item, 'bought', '🛒', 'not bought', 'bought'), chip(item, 'packed', '🧳', 'not in luggage', 'in luggage'));
-      card.append(row, desc, checks);
+      var main = el('div', 'main');
+      main.append(row, desc);
+      card.append(main, checks);
       list.append(card);
     });
     list.querySelectorAll('.desc').forEach(grow);
