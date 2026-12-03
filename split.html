@@ -261,6 +261,13 @@
 /* pinned top bar */
 .stickytop{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0 6px;margin:-8px 0 0;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 8px -8px rgba(22,48,46,.28)}
 .stickytop .topbar,.stickytop .tabs,.stickytop .tab-row{margin-bottom:0}
+
+/* title (and nav button) stay put while scrolling */
+.stickytop h1.pin-title{margin:0 auto 0 0;font-size:1.35rem;font-weight:600;line-height:1.2;letter-spacing:0;min-width:0}
+.stickybar.top-actions{flex-wrap:wrap}
+.stickybar > h1.pin-title{margin:0 0 8px}
+.stickybar.top-actions > h1.pin-title{margin:0 auto 0 0}
+.topbar{align-items:center;justify-content:space-between;gap:12px}
 </style>
 
 <div id="app"></div>
@@ -470,7 +477,7 @@
 
     var h = "";
     // back to the samisdiving nav page
-    h += '<div class="stickytop"><div class="topbar"><a class="nav-btn" href="https://samisdiving.com/nav" aria-label="Back to the nav page">← Nav</a></div>';
+    h += '<div class="stickytop"><div class="topbar"><h1 class="pin-title">Split the bill</h1><a class="nav-btn" href="https://samisdiving.com/nav" aria-label="Back to the nav page">← Nav</a></div>';
     // trip tabs
     h += '<nav class="tabs" aria-label="Trips"><div class="tab-row">';
     all.trips.slice().reverse().forEach(function (t) {
@@ -486,7 +493,6 @@
     }
     // header
     h += '<header class="top"><div style="min-width:0;flex:1">';
-    h += '<p class="eyebrow">Split the bill</p>';
     if (renaming && !ro) {
       h += '<form id="rename-form" class="rename-form"><input class="trip-name" id="trip-name" type="text" value="' + esc(state.trip) + '" aria-label="Trip name" maxlength="40" required>';
       h += '<div class="rename-actions"><button type="submit" class="btn small">Save name</button><button type="button" class="btn ghost small" data-act="rename-cancel">Cancel</button></div></form>';

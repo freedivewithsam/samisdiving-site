@@ -571,7 +571,7 @@
     var keep = {};
     ["new-comp", "rename-in", "ath-F", "ath-M", "sheet-url"].forEach(function (id) { var el = document.getElementById(id); if (el) keep[id] = el.value; });
     var h = "";
-    h += '<div class="stickytop"><div class="topbar"><a class="nav-btn" href="https://samisdiving.com/nav" aria-label="Back to the nav page">← Nav</a></div>';
+    h += '<div class="stickytop"><div class="topbar"><h1 class="pin-title">Competition points</h1><a class="nav-btn" href="https://samisdiving.com/nav" aria-label="Back to the nav page">← Nav</a></div>';
 
     // competition tabs
     h += '<nav aria-label="Competitions"><div class="tab-row">';
@@ -586,7 +586,7 @@
     }
 
     // header
-    h += '<header class="top"><div class="eyebrow-row"><p class="eyebrow">Competition points</p><span id="sync-status" class="status ' + sync.cls + '"' + (sync.text ? "" : " hidden") + ">" + esc(sync.text) + "</span></div>";
+    h += '<header class="top"><div class="eyebrow-row"><span id="sync-status" class="status ' + sync.cls + '"' + (sync.text ? "" : " hidden") + ">" + esc(sync.text) + "</span></div>";
     if (ui.renaming) {
       h += '<form class="rename-form" id="rename-form"><input id="rename-in" type="text" value="' + esc(cur.name) + '" aria-label="Competition name" required><div class="row-actions"><button class="btn small" type="submit">Save name</button><button class="btn ghost small" type="button" data-act="rename-cancel">Cancel</button></div></form>';
     } else {

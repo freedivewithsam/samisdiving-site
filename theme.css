@@ -39,3 +39,11 @@ html body th, html body .stat .lbl, html body .stat-card .label{font-size:.64rem
 /* strap page had square, flat blocks */
 html body section.block.alt{background:transparent}
 html body .avg, html body .pricebox{border-radius:14px;background:var(--t-soft)}
+
+/* title (and nav button) stay put while scrolling */
+html body h1.pin-title{margin:0 auto 0 0;font-size:1.35rem;font-weight:600;line-height:1.2;letter-spacing:0;min-width:0}
+html body .stickybar.top-actions{flex-wrap:wrap}
+html body .stickybar > h1.pin-title{margin:0 0 8px}
+html body .stickybar.top-actions > h1.pin-title{margin:0 auto 0 0}
+html body .topbar{align-items:center;justify-content:space-between;gap:12px}
+html body .wrap > h1:first-child, html body main.wrap > h1{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;margin-top:-10px}
