@@ -57,7 +57,6 @@
       <h2>your loadout</h2>
       <label for="primary">primary attack</label><select id="primary"></select>
       <div id="picks"></div>
-      <label for="demon">demonic portal demon</label><select id="demon"></select>
       <label for="rate">attacks per second (you and demons) – my assumption, change it</label>
       <input id="rate" type="number" min="0.1" step="0.1" inputmode="decimal">
       <button type="button" class="btn btn-primary" id="best">find best skills + my essences</button>
@@ -198,7 +197,7 @@
   ];
   var GUIDE = [['main hand','Cruentation Razor'],['off hand','Dirty Tactics'],['main hand 2','Pointed Respite'],['off hand 2',"Master's Furor"],['helm','Ridicule the Flames'],['chest',"Legion's Leavings"],['shoulders','Battleweight'],['legs','Tattertooth Chausses']];
   function base(slot){ return slot.replace(' 2', ''); }
-  var KEY = 'diablo-v1', state = {primary:'lr', picks:['bo','tg','dd','dpo'], demon:'hulk', rate:1, gear:{}, own:[]};
+  var KEY = 'diablo-v1', state = {primary:'lr', picks:['bo','tg','dd','dpo'], rate:1, gear:{}, own:[]};
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   var SHEET_URL = 'https://script.google.com/macros/s/AKfycbx__eyYmj1zf76uwHYQvxtHa6dxuKSsAqfirfFYE1fCLJ_blUpCQyBDZwzDrh_DUo8obA/exec'; // apps script web app link
   var sync;
@@ -211,6 +210,8 @@
   var actives = SKILLS.filter(function(s){ return ['sg','hb','lr'].indexOf(s.id) < 0; });
 
   // damage per second for one skill; null = not enough data
+  // the demonic portal demon that does the most damage at the current attack rate
+  function topDemon(){ return Object.keys(DEMONS).sort(function(a, b){ return dps('dpo', b) - dps('dpo', a); })[0]; }
   function dps(id, demon){
     var r = +state.rate || 1;
     switch (id) {
@@ -243,7 +244,7 @@
   function special(name, id, ids, gear){
     var on = function(n){ return SLOTS.some(function(s){ return gear[s] && gear[s].name === n; }); };
     if (name === 'Torment Anew') return id === 'hb' ? burn() : 0;
-    if (name === 'Battleweight') return id === 'sg' || id === 'dpo' ? 0.45 * dps(id, state.demon) : 0;
+    if (name === 'Battleweight') return id === 'sg' || id === 'dpo' ? 0.45 * dps(id, topDemon()) : 0;
     if (name === 'Ridicule the Flames') return id === 'sg' && ids.indexOf('hb') >= 0 && on('Torment Anew') ? 0.38 * dps('sg') : 0;
     return id === 'ss' && ids.indexOf('dd') < 0 && ids.indexOf('sl') < 0 ? 0.38 * dps('ss') : 0;
   }
@@ -261,7 +262,7 @@
       return e && SPECIAL.indexOf(e.name) < 0 && e.skill === id ? sum + (+g.pct || 0) : sum;
     }, 0);
   }
-  function value(id){ var d = dps(id, state.demon); return d === null ? null : d * (1 + bonus(id) / 100) + extra(id); }
+  function value(id){ var d = dps(id, topDemon()); return d === null ? null : d * (1 + bonus(id) / 100) + extra(id); }
 
   function result(){
     var total = 0, box = $('break'), seen = {};
@@ -270,7 +271,7 @@
       if (!id) return;
       var s = skill(id), v = value(id), dup = seen[id]; seen[id] = 1;
       var line = el('div', 'line');
-      line.append(el('span', '', s.name + (id === 'dpo' ? ' · ' + DEMONS[state.demon] : '') + (bonus(id) ? ' (+' + bonus(id) + '%)' : '')),
+      line.append(el('span', '', s.name + (id === 'dpo' ? ' · ' + DEMONS[topDemon()] : '') + (bonus(id) ? ' (+' + bonus(id) + '%)' : '')),
         el('b', '', dup ? 'picked twice' : v === null ? 'no data' : id === 'ba' ? 'no number' : Math.round(v).toLocaleString('en-US')));
       box.append(line);
       if (!dup && v) total += v;
@@ -280,7 +281,6 @@
 
   function loadout(){
     fill($('primary'), [['lr','Lunatic Rush'],['hb','Hellfire Bolt']], state.primary);
-    fill($('demon'), Object.keys(DEMONS).map(function(k){ return [k, DEMONS[k]]; }), state.demon);
     $('rate').value = state.rate;
     $('picks').textContent = '';
     state.picks.forEach(function(id, i){
@@ -331,7 +331,7 @@
     });
   }
   // skills tab: highest estimated damage per second first (no essences counted)
-  function power(id){ return id === 'dpo' ? Math.max.apply(null, Object.keys(DEMONS).map(function(d){ return dps(id, d); })) : dps(id, state.demon) || 0; }
+  function power(id){ return id === 'dpo' ? Math.max.apply(null, Object.keys(DEMONS).map(function(d){ return dps(id, d); })) : dps(id, topDemon()) || 0; }
   function skillList(){
     $('skills').textContent = '';
     $('skills').append(el('p', 'muted', 'highest estimated damage per second first in each group, without essences.'));
@@ -353,7 +353,6 @@
   }
 
   $('primary').onchange = function(){ state.primary = this.value; gear(); save(); result(); };
-  $('demon').onchange = function(){ state.demon = this.value; save(); result(); };
   $('rate').oninput = function(){ state.rate = +this.value || 1; save(); result(); skillList(); };
   // best essences you have for one set of skills: two per hand, one for chest and legs
   function bestGear(ids){
@@ -361,7 +360,7 @@
     [['main hand','main hand 2'],['off hand','off hand 2'],['helm'],['chest'],['shoulders'],['legs']].forEach(function(slots){
       var list = essences().filter(function(e){ return base(e.slot) === slots[0] && e.have; }).map(function(e){
         var v = SPECIAL.indexOf(e.name) >= 0 ? ids.reduce(function(sum, id){ return sum + special(e.name, id, ids, gear); }, 0)
-          : ids.indexOf(e.skill) < 0 ? 0 : dps(e.skill, state.demon) * (e.pct || 0) / 100;
+          : ids.indexOf(e.skill) < 0 ? 0 : dps(e.skill, topDemon()) * (e.pct || 0) / 100;
         return {e:e, v:v};
       }).filter(function(x){ return x.v > 0; }).sort(function(a, b){ return b.v - a.v; });
       slots.forEach(function(s, i){ var x = list[i]; gear[s] = x ? {name:x.e.name, pct:x.e.pct} : {name:'', pct:0}; if (x) gain += x.v; });
@@ -370,13 +369,12 @@
   }
   // tries every primary + four skills together with the essences that suit them
   $('best').onclick = function(){
-    state.demon = ['hulk','lord','soldier'].sort(function(a, b){ return dps('dpo', b) - dps('dpo', a); })[0];
-    var pool = actives.map(function(s){ return s.id; }).filter(function(id){ return dps(id, state.demon) > 0; }), best = null;
+    var pool = actives.map(function(s){ return s.id; }).filter(function(id){ return dps(id, topDemon()) > 0; }), best = null;
     ['hb','lr'].forEach(function(primary){
       (function choose(start, picks){
         if (picks.length === 4) {
           var ids = ['sg', primary].concat(picks), g = bestGear(ids);
-          var total = g.gain + ids.reduce(function(sum, id){ return sum + dps(id, state.demon); }, 0);
+          var total = g.gain + ids.reduce(function(sum, id){ return sum + dps(id, topDemon()); }, 0);
           if (!best || total > best.total) best = {total:total, primary:primary, picks:picks, gear:g.gear};
           return;
         }
@@ -384,7 +382,7 @@
       })(0, []);
     });
     state.primary = best.primary;
-    state.picks = best.picks.sort(function(a, b){ return dps(b, state.demon) - dps(a, state.demon); });
+    state.picks = best.picks.sort(function(a, b){ return dps(b, topDemon()) - dps(a, topDemon()); });
     Object.assign(state.gear, best.gear);
     save(); loadout(); gear(); result();
   };
@@ -434,7 +432,7 @@
         'Essences': [['Name','Slot','Boosts','Damage % counted','Have','Effect']].concat(essences().map(function(e){ return [e.name, base(e.slot), skill(e.skill).name, String(e.pct || ''), state.own.indexOf(e) >= 0 ? 'added' : e.have ? 'yes' : e.have === false ? 'no' : '', e.text || '']; })),
         'Loadout': [['Choice','Value','Damage %'], ['primary attack', skill(state.primary).name, '']]
           .concat(state.picks.map(function(p, i){ return ['skill ' + (i + 1), skill(p).name, '']; }))
-          .concat([['portal demon', DEMONS[state.demon], ''], ['attacks per second', String(state.rate), '']])
+          .concat([['portal demon', DEMONS[topDemon()], ''], ['attacks per second', String(state.rate), '']])
           .concat(SLOTS.map(function(s){ var g = state.gear[s] || {}; return [s, g.name || '', String(g.pct || '')]; }))
       };
     }
