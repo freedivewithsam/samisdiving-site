@@ -35,6 +35,8 @@
   .row{display:flex;align-items:flex-start;gap:8px}
   .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere;text-transform:none;background:none;border:0;padding:0;text-align:left;font-size:15px}
   .x{border:0;background:none;color:var(--ink-soft);font-size:20px;line-height:1;padding:2px 6px}
+  .desc{display:block;width:100%;margin-top:8px;font-family:inherit;font-size:16px;line-height:1.4;padding:8px 12px;resize:none;overflow:hidden;text-transform:none}
+  .desc::placeholder{text-transform:lowercase}
   .checks{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   .chip{background:var(--rose);border:1.5px solid var(--rose-line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
   .chip[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -67,6 +69,7 @@
     b.onclick = function(){ item[field] = !item[field]; save(); render(); };
     return b;
   }
+  function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px'; }
   function render(){
     list.textContent = '';
     items.forEach(function(item, i){
@@ -77,10 +80,15 @@
       del.setAttribute('aria-label', 'delete ' + item.name);
       del.onclick = function(){ if (confirm('delete "' + item.name + '"?')) { items.splice(i, 1); save(); render(); } };
       row.append(name, del);
+      var desc = el('textarea', 'desc');
+      desc.rows = 1; desc.placeholder = 'add description...'; desc.value = item.desc || '';
+      desc.setAttribute('aria-label', 'description of ' + item.name);
+      desc.oninput = function(){ item.desc = desc.value; save(); grow(desc); };
       checks.append(chip(item, 'bought', 'not bought', 'bought'), chip(item, 'packed', 'not in luggage', 'in luggage'));
-      card.append(row, checks);
+      card.append(row, desc, checks);
       list.append(card);
     });
+    list.querySelectorAll('.desc').forEach(grow);
     if (!items.length) list.append(el('div', 'empty', 'nothing on the list yet'));
     var count = function(f){ return items.filter(function(x){ return x[f]; }).length; };
     document.getElementById('summary').textContent = items.length ? 'bought ' + count('bought') + '/' + items.length + ' · in luggage ' + count('packed') + '/' + items.length : '';
