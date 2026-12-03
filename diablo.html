@@ -36,6 +36,7 @@
 .tabs{flex-wrap:nowrap;gap:4px}
 .tab-btn{white-space:nowrap}
 @media (max-width:400px){html body .tab-btn{padding:7px 9px;font-size:.74rem}}
+#elist .group{margin:18px 0 8px;font-size:1.1rem}
 </style>
 <link rel="stylesheet" href="/theme.css">
 </head>
@@ -307,10 +308,20 @@
   }
   function elist(){
     $('elist').textContent = '';
-    essences().forEach(function(e){
+    // one heading per skill, ones you have first
+    var order = {'sg':0, 'hb':1, 'lr':2}, list = essences().slice().sort(function(a, b){
+      var x = a.skill in order ? order[a.skill] : 3, y = b.skill in order ? order[b.skill] : 3;
+      return x - y || skill(a.skill).name.localeCompare(skill(b.skill).name) || (b.have ? 1 : 0) - (a.have ? 1 : 0) || SLOTS.indexOf(base(a.slot)) - SLOTS.indexOf(base(b.slot));
+    }), last = '';
+    list.forEach(function(e){
+      if (e.skill !== last) {
+        last = e.skill;
+        var same = list.filter(function(x){ return x.skill === last; });
+        $('elist').append(el('h2', 'group', skill(last).name + ' · you have ' + same.filter(function(x){ return x.have || state.own.indexOf(x) >= 0; }).length + ' of ' + same.length));
+      }
       var card = el('div', 'card'), own = state.own.indexOf(e) >= 0;
       var tag = own ? 'added by you' : e.have ? 'you have it' : e.have === false ? 'not yet' : 'guide';
-      card.append(el('b', '', e.name), el('div', 'muted', base(e.slot) + ' · ' + skill(e.skill).name + ' · ' + tag), el('p', '', e.text || ''));
+      card.append(el('b', '', e.name), el('div', 'muted', base(e.slot) + ' · ' + tag), el('p', '', e.text || ''));
       if (own) { var x = el('button', 'btn ghost', 'delete'); x.type = 'button'; x.onclick = function(){ if (!confirm('delete ' + e.name + '?')) return; state.own.splice(state.own.indexOf(e), 1); save(); gear(); elist(); result(); }; card.append(x); }
       $('elist').append(card);
     });
