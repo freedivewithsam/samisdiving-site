@@ -147,6 +147,8 @@
     .cal-nav .cal-title{font-size:14px}
   }
   #evAdd{margin:0 0 10px}
+  .ev-edit{margin-left:10px}
+  #evDialog .ev-delete{display:block;width:100%;margin-top:8px;background:#F6D9D9;color:#B03030}
   #evDialog{border:1px solid #DCC3AE;border-radius:20px;background:#F8E6CE;color:var(--ink);padding:18px;width:min(420px,calc(100% - 24px))}
   #evDialog::backdrop{background:rgba(22,48,46,.45)}
   #evDialog h2{margin:0 0 10px;font-size:1.2rem}
@@ -264,7 +266,7 @@
 
 <dialog id="evDialog">
   <form id="evForm">
-    <h2>new event</h2>
+    <h2 id="evHead">new event</h2>
     <label>type<input id="evType" list="evTypes" placeholder="e.g. competition" autocomplete="off"></label>
     <datalist id="evTypes"></datalist>
     <label>title<input type="text" id="evTitle" required autocomplete="off"></label>
@@ -273,12 +275,13 @@
     <label class="ev-check"><input type="checkbox" id="evBusy" checked> show as busy on public calendar</label>
     <div id="evMsg" role="status"></div>
     <div class="ev-row"><button type="button" class="btn btn-ghost" id="evCancel">cancel</button><button type="submit" class="btn btn-primary" id="evSave">save</button></div>
+    <button type="button" class="btn ev-delete" id="evDelete">delete event</button>
   </form>
 </dialog>
 <script>
 /* Calendar: a copy of the samsamsam calendar. It reads the same Google Sheet
-   backend, so sessions and events always match samsamsam. It can also add
-   events (only events: nothing else on the sheet is sent). */
+   backend, so sessions and events always match samsamsam. It can also add,
+   edit and delete events (only events: nothing else on the sheet is sent). */
 (function(){
   var SYNC_URL = 'https://script.google.com/macros/s/AKfycbyULNw9UH0NRW1l88BtUYb2kqhQQyG71ZPCqSJ4CF6KLQ8vkaWBkKHX8FV04isLXDMt/exec';
   var CACHE_KEY = 'nav-calendar-cache-v1';
@@ -501,7 +504,7 @@
           if(sr) style += 'margin-right:-7px;border-top-right-radius:0;border-bottom-right-radius:0;';
           if(sl||sr) style += 'position:relative;z-index:2;';
         }
-        html += '<div class="'+cls+'"'+(style?' style="'+style+'"':'')+' data-label="'+esc(label)+'" title="'+esc(label)+'">'+esc(label)+'</div>';
+        html += '<div class="'+cls+'"'+(style?' style="'+style+'"':'')+' data-label="'+esc(label)+'"'+(e.kind==='custom' && e.ev.id ? ' data-ev="'+esc(e.ev.id)+'"' : '')+' title="'+esc(label)+'">'+esc(label)+'</div>';
       });
       if(hidden > 0) html += '<div class="cal-evt-more">+'+hidden+' more</div>';
       html += '</div>';
@@ -512,7 +515,7 @@
 
   /* ---- interactions ---- */
   document.addEventListener('click', function(e){
-    var el = e.target.closest ? e.target.closest('[data-cal],[data-type],#calClear,.cal-evt[data-label]') : null;
+    var el = e.target.closest ? e.target.closest('[data-cal],[data-type],[data-edit],#calClear,.cal-evt[data-label]') : null;
     if(!el || !$('calWrap').contains(el)) return;
     if(el.id === 'calClear'){ typeFilter = null; render(); return; }
     if(el.hasAttribute('data-type')){ typeFilter = (typeFilter === el.getAttribute('data-type')) ? null : el.getAttribute('data-type'); render(); return; }
@@ -527,21 +530,72 @@
       $('calDetail').style.display = 'none';
       render(); return;
     }
+    if(el.hasAttribute('data-edit')){ openEvent(el.getAttribute('data-edit')); return; }
     var lbl = el.getAttribute('data-label');
-    if(lbl){ var dt = $('calDetail'); dt.textContent = lbl; dt.style.display = 'block'; }
+    if(lbl){
+      var dt = $('calDetail'); dt.textContent = lbl; dt.style.display = 'block';
+      var eid = el.getAttribute('data-ev');
+      if(eid){
+        var eb = document.createElement('button');
+        eb.type = 'button'; eb.className = 'btn btn-ghost btn-small ev-edit'; eb.setAttribute('data-edit', eid); eb.textContent = '✎ edit';
+        dt.appendChild(eb);
+      }
+    }
   });
 
   /* ---- add an event ---- */
-  var evId = '';
+  var evId = '', editing = null, sure = false;
   function newId(){ return Math.random().toString(36).slice(2,10); }
-  $('evAdd').onclick = function(){
-    $('evForm').reset(); evId = newId(); $('evMsg').textContent = ''; $('evSave').disabled = false;
+  function openEvent(id){
+    var old = id ? ((data && data.calendarEvents) || []).filter(function(x){ return x.id === id; })[0] : null;
+    if(id && !old) return;
+    $('evForm').reset(); editing = old; evId = old ? old.id : newId(); sure = false;
+    $('evMsg').textContent = ''; busy(false);
+    $('evHead').textContent = old ? 'edit event' : 'new event';
+    $('evDelete').style.display = old ? '' : 'none'; $('evDelete').textContent = 'delete event';
+    if(old){
+      $('evType').value = old.type || ''; $('evTitle').value = old.title || '';
+      $('evDate').value = toDayKey(old.date); $('evTime').value = toTimeHM(old.time);
+      $('evEndDate').value = old.endDate ? toDayKey(old.endDate) : ''; $('evEndTime').value = old.endDate ? toTimeHM(old.endDate) : '';
+      $('evBusy').checked = old.publicBusy !== false;
+    }
     var seen = {};
     ['Birthday','Competition','Hotel stay'].concat(((data && data.calendarEvents) || []).map(function(x){ return x.type; })).forEach(function(t){ if(t && !seen[normType(t)]) seen[normType(t)] = t; });
     $('evTypes').innerHTML = Object.keys(seen).map(function(k){ return '<option value="'+esc(seen[k])+'">'; }).join('');
     $('evDialog').showModal();
-  };
+  }
+  function busy(on){ $('evSave').disabled = on; $('evDelete').disabled = on; }
+  /* Sends one change, then reads the sheet back to be sure it landed
+     (the reply to the POST may be unreadable in some browsers). */
+  function send(change, landed, month, done){
+    var id = evId, msg = $('evMsg');
+    busy(true); msg.textContent = 'saving…';
+    var body = {token:'open', delta:true, opId:'op' + Date.now().toString(36) + newId()};
+    for(var k in change) body[k] = change[k];
+    fetch(SYNC_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), redirect:'follow'})
+      .catch(function(){})
+      .then(fetchData)
+      .then(function(d){
+        if(!d || !Array.isArray(d.calendarEvents) || !landed(d.calendarEvents.filter(function(x){ return x.id === id; })[0])) throw new Error('not saved');
+        data = {students:d.students || [], calendarEvents:d.calendarEvents, calTypeColors:d.calTypeColors || null};
+        try{ localStorage.setItem(CACHE_KEY, JSON.stringify(data)); }catch(err){}
+        if(month) monthKey = month;
+        typeFilter = null; $('calDetail').style.display = 'none'; render();
+        if(evId === id) $('evDialog').close();
+        setStatus(done);
+      })
+      .catch(function(){
+        if(evId !== id) return;
+        busy(false);
+        msg.textContent = 'could not confirm the change. check your internet and try again.';
+      });
+  }
+  $('evAdd').onclick = function(){ openEvent(null); };
   $('evCancel').onclick = function(){ $('evDialog').close(); };
+  $('evDelete').onclick = function(){
+    if(!sure){ sure = true; $('evDelete').textContent = 'tap again to delete'; return; }
+    send({deletedCalendarEventIds:[evId]}, function(x){ return !x; }, null, 'event deleted');
+  };
   $('evForm').onsubmit = function(e){
     e.preventDefault();
     var msg = $('evMsg'), day = $('evDate').value, time = $('evTime').value || null, endDay = $('evEndDate').value, endTime = $('evEndTime').value;
@@ -552,27 +606,11 @@
     var last = endDay || day;
     var end = endTime ? last + 'T' + endTime : (last === day ? null : last);
     ((data && data.calendarEvents) || []).forEach(function(x){ if(x.type && normType(x.type) === normType(type)) type = x.type; });
-    var ev = {id:evId, kind:'event', type:type, title:title, date:day, time:time, endDate:end, repeatsAnnually:isBirthday(type), publicBusy:$('evBusy').checked};
-    var id = evId;
-    $('evSave').disabled = true; msg.textContent = 'saving…';
-    var body = JSON.stringify({token:'open', delta:true, opId:'op' + Date.now().toString(36) + newId(), calendarEvents:[ev]});
-    // The reply may be unreadable in some browsers, so success is checked by reading the sheet back.
-    fetch(SYNC_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body, redirect:'follow'})
-      .catch(function(){})
-      .then(fetchData)
-      .then(function(d){
-        if(!d || !(d.calendarEvents || []).some(function(x){ return x.id === id; })) throw new Error('not saved');
-        data = {students:d.students || [], calendarEvents:d.calendarEvents, calTypeColors:d.calTypeColors || null};
-        try{ localStorage.setItem(CACHE_KEY, JSON.stringify(data)); }catch(err){}
-        monthKey = day.slice(0,7); typeFilter = null; render();
-        if(evId === id) $('evDialog').close();
-        setStatus('event saved');
-      })
-      .catch(function(){
-        if(evId !== id) return;
-        $('evSave').disabled = false;
-        msg.textContent = 'could not confirm it saved. check your internet and tap save again.';
-      });
+    var ev = {id:evId, kind:(editing && editing.kind) || 'event', type:type, title:title, date:day, time:time, endDate:end, repeatsAnnually:isBirthday(type), publicBusy:$('evBusy').checked};
+    send({calendarEvents:[ev]}, function(x){
+      return !!x && x.title === title && (x.type || '') === type && toDayKey(x.date) === day && toTimeHM(x.time) === toTimeHM(time)
+        && (x.publicBusy !== false) === ev.publicBusy && String(x.endDate ? toDayKey(x.endDate) : '') === (end ? last : '');
+    }, day.slice(0,7), 'event saved');
   };
 
   /* ---- data: same backend as samsamsam ---- */
