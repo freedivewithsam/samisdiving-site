@@ -1,7 +1,7 @@
 /**
- * samisdiving.com - Google Sheets backend (same code for "things to bring" and "diablo")
+ * Google Sheets backend for "diablo warlock" (samisdiving.com/diablo)
  * Tab "Data": column A = the page's saved data (JSON, split over rows), B1 = last saved time.
- * Other tabs: readable copies, rewritten on every save (edit on the page, not in the sheet).
+ * Readable tabs (Skills, Essences, Loadout) are rewritten on every save (edit on the page, not in the sheet).
  * Deploy: Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone.
  */
 function sheet_(name) {

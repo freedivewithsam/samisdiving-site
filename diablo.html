@@ -59,11 +59,11 @@
       <button type="button" class="btn btn-primary" id="best">find best skills + my essences</button>
     </div>
     <div class="card"><h2>gear essences</h2><div id="gear"></div>
-      <p class="muted">damage % fills in from your essence; you can change it. it only counts when its skill is in the loadout. pawn lure counts one summon (11.4%) – type up to 57 for five. torment anew adds its burn (up to 3 stacks) instead of a %. two essences on the same skill are assumed to add up. crit, cooldown and other conditional effects are not counted.</p></div>
+      <p class="muted">damage % fills in from your essence; you can change it. it only counts when its skill is in the loadout. pawn lure counts one summon (11.4%) – type up to 57 for five. 'auto' essences: torment anew adds its burn; battleweight adds 45% to soulgorger and portal demons (15 stacks held, not vs players); ridicule the flames adds 38% to soulgorger only with torment anew burning; fetter's gift adds 38% when it is your only sacrificial power skill. two essences on the same skill are assumed to add up. crit, cooldown and other effects, including legion's leavings' clone, are not counted.</p></div>
     <div class="card"><div class="muted">estimated single-target damage per second</div><div class="total" id="total"></div><div id="break"></div></div>
     <div class="card muted">
       <p>this is an estimate from your tooltip numbers, for comparing combos. it is not the in-game dps: crits, gems, sets, resistances and most synergies are not counted.</p>
-      <p>assumptions: cooldown skills are cast as soon as ready; damage over time counts once per cast; devouring darkness is fully charged; blood offering explodes one demon per second; demonic pact's 13,617 is the total per cast; infernal eruption hits once; thornstriders, ultimates and sacrificial power bonuses are left out.</p>
+      <p>assumptions: cooldown skills are cast as soon as ready; damage over time counts once per cast; devouring darkness is fully charged; blood offering explodes one demon per second; demonic pact's 13,617 is the total per cast; infernal eruption hits once; siphon life is used to give soulgorger +50% damage for 4 of every 9s; thornstriders, ultimates and sacrificial power bonuses are left out.</p>
     </div>
   </section>
 
@@ -72,7 +72,7 @@
       <h2>raid summoner (single target)</h2>
       <p>one guide only: <a href="https://www.mbakerdiabloimmortalguides.com/summoner-warlock-guide" target="_blank" rel="noopener">mbaker's summoner warlock guide</a>, which recommends it for high single-target damage. the page has no update date.</p>
       <button type="button" class="btn btn-primary" id="load">load into mix &amp; match</button>
-      <p class="muted">the estimate can't score this build fully: siphon life's numbers are missing and its minion synergies aren't in tooltips.</p>
+      <p class="muted">the estimate can't score this build fully: clone and minion synergies aren't in the tooltips.</p>
     </div>
     <div class="card" id="guide"></div>
   </section>
@@ -110,7 +110,7 @@
     {id:'hs', name:'Hellswarm', rank:14, type:'damage · summon', cd:9, text:['Swarm 21,679, plague 1,354/s for 5s.','Infected kills hatch Plagued Thornstrider (9s, 5,419), up to 3; extras heal Soulgorger 18,292.']},
     {id:'ie', name:'Infernal Eruption', rank:10, type:'damage · charge', cd:9, text:['Geysers for 5s: 12,194, burn 2,764/s for 3s. Charging makes the area smaller.','Summons hit are engulfed: 6,774/s and burn 2,764/s for 3s.']},
     {id:'lp', name:'Lash of Pain', rank:14, type:'damage · buff', cd:9, text:['Chains 15,988 + 15,988, knock up.','Summons in the area lose 5% max life, gain +25% attack speed and damage for 4s.']},
-    {id:'sl', name:'Siphon Life', rank:4, type:'numbers missing', text:['No detail screenshot yet, so it is not counted in the estimate.']},
+    {id:'sl', name:'Siphon Life', rank:4, type:'heal · buff', cd:9, text:['Drain 10% of Soulgorger\'s current life: restore 20% of yours, you deal +30% damage for 4s.','Or drain 10% of yours: restore 20% of Soulgorger\'s, it deals +50% damage for 4s.','Sacrificial Power: blast 24,660, both restore 20% life and deal +30% damage for 4s.','Charm: +2% damage.']},
     {id:'ss', name:'Spiteful Sacrifice', rank:4, type:'damage · buff', cd:12, text:['5s: primary attacks cost 1% current life and open 2 rifts, 4,718 each.','Sacrificial Power: rifts open automatically, 9,437, faster with attack speed. The bar fills from damage taken.']},
     {id:'tg', name:"Tyrant's Grasp", rank:2, type:'damage', cd:9, text:['Grab 9,390, crush 21,462, slam 28,171.']},
     {id:'ws', name:'Warp Strike', rank:11, type:'damage', cd:6, text:['Soulgorger leaps through a portal: 14,904, knock up, +40% attack speed 3.5s. 3 charges.']}
@@ -157,9 +157,40 @@
     {name:"Tattertooth Chausses", slot:"legs", skill:"sg", pct:0, have:true, text:"Devour heals Soulgorger 15% and gives +28.5% crit chance for 4s."},
     {name:"Painstaking Experiment", slot:"chest", skill:"lp", pct:0, have:true, text:"Lash of Pain +38% crit chance against enemies with damage over time."},
     {name:"Hardened Heart", slot:"chest", skill:"ss", pct:0, have:false, text:"Spiteful Sacrifice hits give +10% primary attack speed for 2s, 3 stacks. Drops: Inferno XIV+."},
-    {name:"Ridicule the Flames", slot:"helm", skill:"sg", pct:0, text:"Soulgorger deals more damage to burning enemies."},
-    {name:"Legion's Leavings", slot:"chest", skill:"bo", pct:0, text:"Blood Offering creates shadow clones of the Soulgorger that keep its buffs."},
-    {name:"Battleweight", slot:"shoulders", skill:"sg", pct:0, text:"Soulgorger attacks make enemies take more damage from your summons, 15 stacks (5 on players)."}
+    {name:"Under Pressure", slot:"chest", skill:"bo", pct:0, have:false, text:"Blood Offering empowers Soulgorger (crit chance, healing) and can resummon it. Cooldown -7.2%. Drops: Inferno XIII+."},
+    {name:"Ashes of Liberty", slot:"chest", skill:"ie", pct:18, have:true, text:"Ring of flames around you, stronger with movement speed, burns enemies. +18% Infernal Eruption damage."},
+    {name:"Fetter's Gift", slot:"chest", skill:"ss", pct:0, have:true, text:"Spiteful Sacrifice +38% damage and 2 Sacrificial Power if it is your only Sacrificial Power skill."},
+    {name:"Total Annihilation", slot:"chest", skill:"bo", pct:18, have:true, text:"Summons mark enemies; your hits detonate the marks. +18% Blood Offering damage."},
+    {name:"Watch Them Writhe", slot:"chest", skill:"ie", pct:18, have:true, text:"A sword crashes down, knocks up and burns. +18% Infernal Eruption damage."},
+    {name:"Heretic Pride", slot:"chest", skill:"ws", pct:0, have:true, text:"Warp Strike: Soulgorger takes 38% less damage and deals 38% more."},
+    {name:"The Dark Trade", slot:"chest", skill:"ss", pct:0, have:true, text:"Spiteful Sacrifice crits drain 1% life for +48% crit damage for 1s."},
+    {name:"Winnow Wrap", slot:"chest", skill:"hs", pct:0, have:true, text:"Hellswarm breaks armor: enemies take 7% more damage for 3s, 3 stacks."},
+    {name:"Ulceratrix Stitch", slot:"chest", skill:"ss", pct:0, have:false, text:"Spiteful Sacrifice hits give +6% damage for 3s, 5 stacks. Drops: Inferno XV+."},
+    {name:"Legion's Leavings", slot:"chest", skill:"bo", pct:0, have:true, text:"Blood Offering drains Soulgorger to make a shadow clone with its active effects. Cooldown -7.2%."},
+    {name:"Mourplume Shackles", slot:"shoulders", skill:"dpa", pct:0, have:true, text:"Demonic Pact cooldown -18.6%."},
+    {name:"Undreamt Calamity", slot:"shoulders", skill:"dd", pct:0, have:false, text:"Consumes Malignant Shadows for instant damage and a damage buff. Cooldown -7.2%. Drops: Inferno XIV+."},
+    {name:"Living Armory", slot:"shoulders", skill:"sg", pct:0, have:true, text:"Soulgorger +7.6% crit chance for 4s when taking damage, 5 stacks."},
+    {name:"Impassioned Misery", slot:"shoulders", skill:"ba", pct:0, have:true, text:"Burning Ascent +1% crit chance per 1% movement speed, up to 38%."},
+    {name:"Necessary Nutrition", slot:"shoulders", skill:"ba", pct:0, have:true, text:"+1 Burning Ascent charge. Cooldown -3.6%."},
+    {name:"Brutal Lessons", slot:"shoulders", skill:"lp", pct:18, have:false, text:"Primary attacks swing molten chains; life drain. +18% Lash of Pain damage. Drops: Inferno X+."},
+    {name:"Poppet Fingers", slot:"shoulders", skill:"lp", pct:18, have:true, text:"Demonic catapult; enemies take more Burning damage. +18% Lash of Pain damage."},
+    {name:"Pit-Burnt Paulds", slot:"shoulders", skill:"dd", pct:18, have:true, text:"Soulgorger shoots a beam that knocks monsters up. +18% Devouring Darkness damage."},
+    {name:"Unholy Domain", slot:"shoulders", skill:"dd", pct:18, have:true, text:"Your damage unleashes dark blastwaves for a while. +18% Devouring Darkness damage."},
+    {name:"Repeated Sins", slot:"shoulders", skill:"sg", pct:9, have:true, text:"Soulgorger resummons faster. +9% Soulgorger damage."},
+    {name:"Peak of Tarnished Stars", slot:"shoulders", skill:"dd", pct:18, have:false, text:"Ritual circle damages enemies and you. +18% Devouring Darkness damage. Drops: Inferno XV+."},
+    {name:"Battleweight", slot:"shoulders", skill:"sg", pct:0, have:true, text:"Soulgorger primary attacks: enemies take +3% damage from your summons for 3s, 15 stacks (5 on players)."},
+    {name:"Split and Fracture", slot:"helm", skill:"bg", pct:0, have:false, text:"Place the two gateway portals separately, farther apart. Cooldown -7.2%."},
+    {name:"Griefmuzzle", slot:"helm", skill:"dd", pct:0, have:false, text:"+22.8% crit chance for 3s on its Sacrificial Power cast. Drops: Inferno XIV+."},
+    {name:"Close Combat", slot:"helm", skill:"tg", pct:0, have:true, text:"Tyrant's Grasp: enemies deal 40% less damage to you for 3s."},
+    {name:"Together in Peril", slot:"helm", skill:"sg", pct:0, have:false, text:"Soulgorger takes 40% less damage from players. Drops: Inferno XIII+."},
+    {name:"Scarred Memories", slot:"helm", skill:"ba", pct:9, have:true, text:"Travelling cuts Burning Ascent cooldown and restores energy. +9% Burning Ascent damage."},
+    {name:"Vilest Freedom", slot:"helm", skill:"bg", pct:0, have:true, text:"Meld into shadows in the portal and exit where you choose. Cooldown -7.2%."},
+    {name:"Hellscourge", slot:"helm", skill:"hs", pct:0, have:true, text:"Empowers you; your damage over time applies a second time. Cooldown -7.2%."},
+    {name:"Offal on the Spire", slot:"helm", skill:"hs", pct:18, have:true, text:"Swarm circles you and seeks enemies. +18% Hellswarm damage."},
+    {name:"Diabolist's Dream", slot:"helm", skill:"bg", pct:0, have:true, text:"Unstable portal pulls fleeing enemies back, damage and stun. Cooldown -7.2%."},
+    {name:"Quelling Glare", slot:"helm", skill:"dd", pct:0, have:false, text:"Devouring Darkness +48% damage within 4 yards. Drops: Inferno XV+."},
+    {name:"Ridicule the Flames", slot:"helm", skill:"sg", pct:0, have:true, text:"Soulgorger deals 38% more damage to burning enemies."},
+    {name:"Giltjagg", slot:"helm", skill:"sl", pct:0, have:true, text:"Siphon Life +35% movement speed while active."}
   ];
   var GUIDE = [['main hand','Cruentation Razor'],['off hand','Dirty Tactics'],['main hand 2','Pointed Respite'],['off hand 2',"Master's Furor"],['helm','Ridicule the Flames'],['chest',"Legion's Leavings"],['shoulders','Battleweight'],['legs','Tattertooth Chausses']];
   function base(slot){ return slot.replace(' 2', ''); }
@@ -196,20 +227,34 @@
       case 'ss': return 2 * 4718 * r * 5 / 12;
       case 'tg': return (9390 + 21462 + 28171) / 9;
       case 'ws': return 14904 / 6;
+      case 'sl': return 0.5 * dps('sg') * 4 / 9;
     }
     return null;
   }
   function essences(){ return ESSENCES.concat(state.own); }
   function find(slot, name){ return essences().filter(function(x){ return base(x.slot) === base(slot) && x.name === name; })[0]; }
-  // torment anew adds its own burn instead of a percentage
+  // essences that add damage in their own way instead of a plain %
+  var SPECIAL = ['Torment Anew', 'Battleweight', 'Ridicule the Flames', "Fetter's Gift"];
   function burn(){ return 2894 * Math.min(3, 3 * (+state.rate || 1)); }
-  function extra(id){ return id === 'hb' && SLOTS.some(function(s){ return state.gear[s] && state.gear[s].name === 'Torment Anew'; }) ? burn() : 0; }
+  function special(name, id, ids, gear){
+    var on = function(n){ return SLOTS.some(function(s){ return gear[s] && gear[s].name === n; }); };
+    if (name === 'Torment Anew') return id === 'hb' ? burn() : 0;
+    if (name === 'Battleweight') return id === 'sg' || id === 'dpo' ? 0.45 * dps(id, state.demon) : 0;
+    if (name === 'Ridicule the Flames') return id === 'sg' && ids.indexOf('hb') >= 0 && on('Torment Anew') ? 0.38 * dps('sg') : 0;
+    return id === 'ss' && ids.indexOf('dd') < 0 && ids.indexOf('sl') < 0 ? 0.38 * dps('ss') : 0;
+  }
+  function loadoutIds(){ return ['sg', state.primary].concat(state.picks); }
+  function extra(id){
+    return SPECIAL.reduce(function(sum, n){
+      return SLOTS.some(function(s){ return state.gear[s] && state.gear[s].name === n; }) ? sum + special(n, id, loadoutIds(), state.gear) : sum;
+    }, 0);
+  }
   function bonus(id){
     return SLOTS.reduce(function(sum, slot){
       var g = state.gear[slot];
       if (!g || !g.name) return sum;
       var e = find(slot, g.name);
-      return e && e.skill === id ? sum + (+g.pct || 0) : sum;
+      return e && SPECIAL.indexOf(e.name) < 0 && e.skill === id ? sum + (+g.pct || 0) : sum;
     }, 0);
   }
   function value(id){ var d = dps(id, state.demon); return d === null ? null : d * (1 + bonus(id) / 100) + extra(id); }
@@ -249,7 +294,9 @@
       s.setAttribute('aria-label', slot + ' essence'); p.setAttribute('aria-label', slot + ' damage percent');
       fill(s, [['', '— none —']].concat(essences().filter(function(e){ return base(e.slot) === base(slot); }).map(function(e){ return [e.name, e.name + (e.have === false ? ' (not yet)' : '')]; })), g.name);
       p.type = 'number'; p.min = 0; p.inputMode = 'decimal'; p.value = g.pct || ''; p.placeholder = '%';
-      s.onchange = function(){ var e = find(slot, s.value); g.name = s.value; g.pct = e && e.pct || 0; p.value = g.pct || ''; save(); result(); };
+      function auto(){ var on = SPECIAL.indexOf(g.name) >= 0; p.disabled = on; p.placeholder = on ? 'auto' : '%'; if (on) p.value = ''; }
+      auto();
+      s.onchange = function(){ var e = find(slot, s.value); g.name = s.value; g.pct = e && e.pct || 0; p.value = g.pct || ''; auto(); save(); result(); };
       p.oninput = function(){ g.pct = +p.value || 0; save(); result(); };
       a.append(el('label', '', slot), s); b.append(el('label', '', 'damage %'), p); row.append(a, b);
       $('gear').append(row);
@@ -277,9 +324,10 @@
   // best essences you have for one set of skills: two per hand, one for chest and legs
   function bestGear(ids){
     var gear = {}, gain = 0, demonBest = {};
-    [['main hand','main hand 2'],['off hand','off hand 2'],['chest'],['legs']].forEach(function(slots){
+    [['main hand','main hand 2'],['off hand','off hand 2'],['helm'],['chest'],['shoulders'],['legs']].forEach(function(slots){
       var list = essences().filter(function(e){ return base(e.slot) === slots[0] && e.have; }).map(function(e){
-        var v = ids.indexOf(e.skill) < 0 ? 0 : e.name === 'Torment Anew' ? burn() : dps(e.skill, state.demon) * (e.pct || 0) / 100;
+        var v = SPECIAL.indexOf(e.name) >= 0 ? ids.reduce(function(sum, id){ return sum + special(e.name, id, ids, gear); }, 0)
+          : ids.indexOf(e.skill) < 0 ? 0 : dps(e.skill, state.demon) * (e.pct || 0) / 100;
         return {e:e, v:v};
       }).filter(function(x){ return x.v > 0; }).sort(function(a, b){ return b.v - a.v; });
       slots.forEach(function(s, i){ var x = list[i]; gear[s] = x ? {name:x.e.name, pct:x.e.pct} : {name:'', pct:0}; if (x) gain += x.v; });
@@ -341,7 +389,7 @@
   $('form').addEventListener('reset', function(){ setTimeout(function(){ $('eSkill').value = 'sg'; }); });
   loadout(); gear(); elist(); result(); show('mix');
   sync = sheetSync({
-    url: SHEET_URL, sheet: 'https://docs.google.com/spreadsheets/d/1MOm6aiti6LMj5jw1G2bXAOIebVpPQw8a7jLwzzMcIJA/edit', key: KEY,
+    url: SHEET_URL, backend: '/diablo_backend.txt', sheet: 'https://docs.google.com/spreadsheets/d/1MOm6aiti6LMj5jw1G2bXAOIebVpPQw8a7jLwzzMcIJA/edit', key: KEY,
     get: function(){ return state; },
     set: function(s){ Object.assign(state, s); store(); loadout(); gear(); elist(); result(); },
     merge: function(local, remote){

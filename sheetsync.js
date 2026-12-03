@@ -1,5 +1,5 @@
-/* Keeps a page's data in step with its Google Sheet (backend: sheet_backend.txt).
-   opts: url (Apps Script web app), sheet (Google Sheet link), key, get(), set(state),
+/* Keeps a page's data in step with its Google Sheet (backend: <page>_backend.txt).
+   opts: url (Apps Script web app), backend (code file to copy), sheet (Google Sheet link), key, get(), set(state),
    merge(local, remote), hasData(), tables(). Returns { changed() } - call it after every edit. */
 function sheetSync(o){
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(o.key + k) || ''; localStorage.setItem(o.key + k, v); } catch (e) {} return ''; }
@@ -15,7 +15,7 @@ function sheetSync(o){
 
   // fetched ahead of time: iphones only allow copying straight from the tap
   var code = '';
-  fetch('/sheet_backend.txt').then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ code = t; }).catch(function(){});
+  fetch(o.backend).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ code = t; }).catch(function(){});
   copy.onclick = function(){
     if (!code) return say('code not loaded yet - try again online');
     navigator.clipboard.writeText(code).then(function(){ say('backend code copied'); }, function(){ say('could not copy'); });

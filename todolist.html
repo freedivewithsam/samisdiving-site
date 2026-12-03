@@ -119,7 +119,7 @@
   search.oninput = render;
   render();
   sync = sheetSync({
-    url: SHEET_URL, sheet: 'https://docs.google.com/spreadsheets/d/1Lb_fXEsbhZjKrYCJHHNaq3NEdhBX3VvbndeaCwk_-5M/edit', key: KEY,
+    url: SHEET_URL, backend: '/todolist_backend.txt', sheet: 'https://docs.google.com/spreadsheets/d/1Lb_fXEsbhZjKrYCJHHNaq3NEdhBX3VvbndeaCwk_-5M/edit', key: KEY,
     get: function(){ return {items: items}; },
     set: function(s){ items = s.items || []; store(); render(); },
     merge: function(local, remote){
