@@ -146,6 +146,16 @@
     .cal-dow{font-size:9px}
     .cal-nav .cal-title{font-size:14px}
   }
+  #evAdd{margin:0 0 10px}
+  #evDialog{border:1px solid #DCC3AE;border-radius:20px;background:#F8E6CE;color:var(--ink);padding:18px;width:min(420px,calc(100% - 24px))}
+  #evDialog::backdrop{background:rgba(22,48,46,.45)}
+  #evDialog h2{margin:0 0 10px;font-size:1.2rem}
+  #evDialog label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:8px;flex:1;min-width:0}
+  #evDialog input:not([type=checkbox]){display:block;width:100%;margin-top:3px;font-family:inherit;font-size:16px;padding:9px 10px;text-transform:none}
+  #evDialog .ev-row{display:flex;gap:8px}
+  #evDialog .ev-row > .btn{flex:1}
+  #evDialog .ev-check{display:flex;gap:8px;align-items:center}
+  #evMsg{font-size:13px;color:#A8341F;min-height:18px;margin-bottom:6px}
 </style>
 <link rel="stylesheet" href="/theme.css">
 </head>
@@ -158,6 +168,7 @@
 
     <section class="cal-wrap" id="calWrap">
       <div class="cal-head"><h2>calendar</h2><span class="cal-status" id="calStatus"></span></div>
+      <button type="button" class="btn btn-primary" id="evAdd">+ add event</button>
       <div id="calLegend"></div>
       <div id="calView"></div>
       <div class="cal-detail" id="calDetail"></div>
@@ -251,9 +262,23 @@
 
   </div>
 
+<dialog id="evDialog">
+  <form id="evForm">
+    <h2>new event</h2>
+    <label>type<input id="evType" list="evTypes" placeholder="e.g. competition" autocomplete="off"></label>
+    <datalist id="evTypes"></datalist>
+    <label>title<input type="text" id="evTitle" required autocomplete="off"></label>
+    <div class="ev-row"><label>start date<input type="date" id="evDate" required></label><label>start time<input type="time" id="evTime"></label></div>
+    <div class="ev-row"><label>end date (optional)<input type="date" id="evEndDate"></label><label>finish time<input type="time" id="evEndTime"></label></div>
+    <label class="ev-check"><input type="checkbox" id="evBusy" checked> show as busy on public calendar</label>
+    <div id="evMsg" role="status"></div>
+    <div class="ev-row"><button type="button" class="btn btn-ghost" id="evCancel">cancel</button><button type="submit" class="btn btn-primary" id="evSave">save</button></div>
+  </form>
+</dialog>
 <script>
-/* Calendar: a read-only copy of the samsamsam calendar. It reads the same
-   Google Sheet backend, so sessions and events always match samsamsam. */
+/* Calendar: a copy of the samsamsam calendar. It reads the same Google Sheet
+   backend, so sessions and events always match samsamsam. It can also add
+   events (only events: nothing else on the sheet is sent). */
 (function(){
   var SYNC_URL = 'https://script.google.com/macros/s/AKfycbyULNw9UH0NRW1l88BtUYb2kqhQQyG71ZPCqSJ4CF6KLQ8vkaWBkKHX8FV04isLXDMt/exec';
   var CACHE_KEY = 'nav-calendar-cache-v1';
@@ -505,6 +530,50 @@
     var lbl = el.getAttribute('data-label');
     if(lbl){ var dt = $('calDetail'); dt.textContent = lbl; dt.style.display = 'block'; }
   });
+
+  /* ---- add an event ---- */
+  var evId = '';
+  function newId(){ return Math.random().toString(36).slice(2,10); }
+  $('evAdd').onclick = function(){
+    $('evForm').reset(); evId = newId(); $('evMsg').textContent = ''; $('evSave').disabled = false;
+    var seen = {};
+    ['Birthday','Competition','Hotel stay'].concat(((data && data.calendarEvents) || []).map(function(x){ return x.type; })).forEach(function(t){ if(t && !seen[normType(t)]) seen[normType(t)] = t; });
+    $('evTypes').innerHTML = Object.keys(seen).map(function(k){ return '<option value="'+esc(seen[k])+'">'; }).join('');
+    $('evDialog').showModal();
+  };
+  $('evCancel').onclick = function(){ $('evDialog').close(); };
+  $('evForm').onsubmit = function(e){
+    e.preventDefault();
+    var msg = $('evMsg'), day = $('evDate').value, time = $('evTime').value || null, endDay = $('evEndDate').value, endTime = $('evEndTime').value;
+    var title = $('evTitle').value.trim(), type = $('evType').value.trim();
+    if(!title || !day){ msg.textContent = 'please add a title and a start date.'; return; }
+    if(endDay && endDay < day){ msg.textContent = "the end date can't be before the start date."; return; }
+    if(endTime && (!endDay || endDay === day) && time && endTime < time){ msg.textContent = "the finish time can't be before the start time."; return; }
+    var last = endDay || day;
+    var end = endTime ? last + 'T' + endTime : (last === day ? null : last);
+    ((data && data.calendarEvents) || []).forEach(function(x){ if(x.type && normType(x.type) === normType(type)) type = x.type; });
+    var ev = {id:evId, kind:'event', type:type, title:title, date:day, time:time, endDate:end, repeatsAnnually:isBirthday(type), publicBusy:$('evBusy').checked};
+    var id = evId;
+    $('evSave').disabled = true; msg.textContent = 'saving…';
+    var body = JSON.stringify({token:'open', delta:true, opId:'op' + Date.now().toString(36) + newId(), calendarEvents:[ev]});
+    // The reply may be unreadable in some browsers, so success is checked by reading the sheet back.
+    fetch(SYNC_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body, redirect:'follow'})
+      .catch(function(){})
+      .then(fetchData)
+      .then(function(d){
+        if(!d || !(d.calendarEvents || []).some(function(x){ return x.id === id; })) throw new Error('not saved');
+        data = {students:d.students || [], calendarEvents:d.calendarEvents, calTypeColors:d.calTypeColors || null};
+        try{ localStorage.setItem(CACHE_KEY, JSON.stringify(data)); }catch(err){}
+        monthKey = day.slice(0,7); typeFilter = null; render();
+        if(evId === id) $('evDialog').close();
+        setStatus('event saved');
+      })
+      .catch(function(){
+        if(evId !== id) return;
+        $('evSave').disabled = false;
+        msg.textContent = 'could not confirm it saved. check your internet and tap save again.';
+      });
+  };
 
   /* ---- data: same backend as samsamsam ---- */
   function jsonp(url){
