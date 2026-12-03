@@ -4,13 +4,13 @@
 function sheetSync(o){
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(o.key + k) || ''; localStorage.setItem(o.key + k, v); } catch (e) {} return ''; }
   var bar = document.createElement('div');
-  bar.style.cssText = 'margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:#4C6560';
-  var status = document.createElement('span'); status.style.flexBasis = '100%';
+  bar.style.cssText = 'margin:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:#4C6560';
+  var status = document.createElement('span'); status.style.cssText = 'flex-basis:100%;order:1';
   var link = document.createElement('a'); link.href = o.sheet; link.target = '_blank'; link.rel = 'noopener';
   link.className = 'ghost'; link.textContent = 'open google sheet'; link.style.cssText = 'padding:6px 14px;text-decoration:none';
   var copy = document.createElement('button'); copy.type = 'button'; copy.className = 'ghost'; copy.textContent = 'copy backend code'; copy.style.padding = '6px 14px';
   bar.append(status, link, copy);
-  document.querySelector('.wrap').append(bar);
+  document.querySelector('.wrap header').after(bar); // under the title, like the other pages
   function say(t){ status.textContent = t; }
 
   // fetched ahead of time: iphones only allow copying straight from the tap

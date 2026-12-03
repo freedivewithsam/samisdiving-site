@@ -47,3 +47,11 @@ html body .stickybar > h1.pin-title{margin:0 0 8px}
 html body .stickybar.top-actions > h1.pin-title{margin:0 auto 0 0}
 html body .topbar{align-items:center;justify-content:space-between;gap:12px}
 html body .wrap > h1:first-child, html body main.wrap > h1{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;margin-top:-10px}
+
+/* iphone: fields under 16px make safari zoom in on tap; give small buttons a finger-sized height */
+@media (pointer:coarse){
+  html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=submit]):not([type=button]), html body select, html body textarea{font-size:16px !important}
+  html body button.move-btn{min-height:28px;min-width:34px}
+  html body button.row-remove, html body button.btn-x{min-height:34px;min-width:34px}
+  html body button.pill-btn{min-height:34px}
+}
