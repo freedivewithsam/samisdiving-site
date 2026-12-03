@@ -80,7 +80,8 @@
   function render(){
     list.textContent = '';
     var q = search.value.trim().toLowerCase(), shown = 0;
-    items.forEach(function(item, i){
+    var rank = function(x){ return (x.bought ? 1 : 0) + (x.packed ? 1 : 0); };
+    items.slice().sort(function(a, b){ return rank(a) - rank(b); }).forEach(function(item){
       if (q && (item.name + ' ' + (item.desc || '')).toLowerCase().indexOf(q) < 0) return;
       shown++;
       var card = el('div', 'item' + (item.packed ? ' done' : '')), row = el('div', 'row'), checks = el('div', 'checks');
@@ -88,7 +89,7 @@
       name.title = 'tap to rename';
       name.onclick = function(){ var v = prompt('rename', item.name); if (v && v.trim()) { item.name = v.trim(); save(); render(); } };
       del.setAttribute('aria-label', 'delete ' + item.name);
-      del.onclick = function(){ items.splice(i, 1); save(); render(); };
+      del.onclick = function(){ items.splice(items.indexOf(item), 1); save(); render(); };
       row.append(name, del);
       var desc = el('textarea', 'desc');
       desc.rows = 1; desc.placeholder = 'add description...'; desc.value = item.desc || '';
