@@ -155,6 +155,7 @@
   #evDialog h2{margin:0 0 10px;font-size:1.2rem}
   #evDialog label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:8px;flex:1;min-width:0}
   #evDialog input:not([type=checkbox]){display:block;width:100%;margin-top:3px;font-family:inherit;font-size:16px;padding:9px 10px;text-transform:none}
+  #evDialog input[type=date], #evDialog input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:44px}
   #evDialog .ev-row{display:flex;gap:8px}
   #evDialog .ev-row > .btn{flex:1}
   #evDialog .ev-check{display:flex;gap:8px;align-items:center}
@@ -277,7 +278,7 @@
     <h2 id="evHead">new event</h2>
     <label>type<input id="evType" list="evTypes" placeholder="e.g. competition" autocomplete="off"></label>
     <datalist id="evTypes"></datalist>
-    <label>title<input type="text" id="evTitle" required autocomplete="off"></label>
+    <label>title (optional)<input type="text" id="evTitle" autocomplete="off"></label>
     <div class="ev-row"><label>start date<input type="date" id="evDate" required></label><label>start time<input type="time" id="evTime"></label></div>
     <div class="ev-row"><label>end date (optional)<input type="date" id="evEndDate"></label><label>finish time<input type="time" id="evEndTime"></label></div>
     <label class="ev-check"><input type="checkbox" id="evBusy" checked> show as busy on public calendar</label>
@@ -497,7 +498,7 @@
           if(!e.spanPos) tt = sT && eT ? sT+'–'+eT : (sT || (eT ? 'until '+eT : ''));
           else if(e.spanPos === 'start') tt = sT;
           else if(e.spanPos === 'end') tt = eT ? 'until '+eT : '';
-          label = (tt ? tt+' - ' : '') + evLabel(ev) + (ev.title ? ' - '+ev.title : '') + (e.age != null ? ' - '+e.age : '');
+          label = (tt ? tt+' - ' : '') + evLabel(ev) + (ownTitle(ev) ? ' - '+ownTitle(ev) : '') + (e.age != null ? ' - '+e.age : '');
           style = 'background:'+typeColor(ev.type)+';color:#16302E;';
           var cl = (e.spanPos==='mid'||e.spanPos==='end') && col!==0, cr = (e.spanPos==='start'||e.spanPos==='mid') && col!==6;
           if(cl) style += 'margin-left:-7px;border-top-left-radius:0;border-bottom-left-radius:0;';
@@ -554,6 +555,8 @@
 
   /* ---- add an event ---- */
   var evId = '', editing = null, sure = false;
+  // A title worth showing: not blank and not just a repeat of the type.
+  function ownTitle(ev){ var t = (ev.title || '').trim(); return ev.type && normType(t) === normType(ev.type) ? '' : t; }
   function newId(){ return Math.random().toString(36).slice(2,10); }
   function openEvent(id, day){
     var old = id ? ((data && data.calendarEvents) || []).filter(function(x){ return x.id === id; })[0] : null;
@@ -563,7 +566,7 @@
     $('evHead').textContent = old ? 'edit event' : 'new event';
     $('evDelete').style.display = old ? '' : 'none'; $('evDelete').textContent = 'delete event';
     if(old){
-      $('evType').value = old.type || ''; $('evTitle').value = old.title || '';
+      $('evType').value = old.type || ''; $('evTitle').value = ownTitle(old);
       $('evDate').value = toDayKey(old.date); $('evTime').value = toTimeHM(old.time);
       $('evEndDate').value = old.endDate ? toDayKey(old.endDate) : ''; $('evEndTime').value = old.endDate ? toTimeHM(old.endDate) : '';
       $('evBusy').checked = old.publicBusy !== false;
@@ -610,12 +613,14 @@
     e.preventDefault();
     var msg = $('evMsg'), day = $('evDate').value, time = $('evTime').value || null, endDay = $('evEndDate').value, endTime = $('evEndTime').value;
     var title = $('evTitle').value.trim(), type = $('evType').value.trim();
-    if(!title || !day){ msg.textContent = 'please add a title and a start date.'; return; }
+    if((!type && !title) || !day){ msg.textContent = 'please add a type and a start date.'; return; }
     if(endDay && endDay < day){ msg.textContent = "the end date can't be before the start date."; return; }
     if(endTime && (!endDay || endDay === day) && time && endTime < time){ msg.textContent = "the finish time can't be before the start time."; return; }
     var last = endDay || day;
     var end = endTime ? last + 'T' + endTime : (last === day ? null : last);
     ((data && data.calendarEvents) || []).forEach(function(x){ if(x.type && normType(x.type) === normType(type)) type = x.type; });
+    // The sheet fills an empty title with "Event", so a blank one is saved as the type.
+    title = title || type;
     var ev = {id:evId, kind:(editing && editing.kind) || 'event', type:type, title:title, date:day, time:time, endDate:end, repeatsAnnually:isBirthday(type), publicBusy:$('evBusy').checked};
     send({calendarEvents:[ev]}, function(x){
       return !!x && x.title === title && (x.type || '') === type && toDayKey(x.date) === day && toTimeHM(x.time) === toTimeHM(time)

@@ -622,7 +622,7 @@ header.app{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;
       <div class="ac-list" id="fCalEvTypeList"></div>
     </div>
     <div class="field">
-      <label for="fCalEvTitle" id="fCalEvTitleLabel">Title</label>
+      <label for="fCalEvTitle" id="fCalEvTitleLabel">Title (optional)</label>
       <input id="fCalEvTitle" type="text">
     </div>
     <div class="field">
@@ -2148,6 +2148,8 @@ function getEventTypeColor(type){
 }
 function calEventIcon(ev){ return isBirthdayType(ev && ev.type) ? '🎂' : '📌'; }
 function calEventLabel(ev){ return (ev && ev.type && ev.type.trim()) || 'Event'; }
+// A title worth showing: not blank and not just a repeat of the type.
+function calEventOwnTitle(ev){ const t = (ev.title || '').trim(); return ev.type && t.toLowerCase() === ev.type.trim().toLowerCase() ? '' : t; }
 function knownCalEvTypes(){
   return dedupeKnownCaseInsensitive(['Birthday','Competition','Hotel stay'], (db.calendarEvents||[]).map(ev=>ev.type));
 }
@@ -2685,7 +2687,7 @@ function renderCalendarMonth(byDay){
           if(!entry.spanPos) timeTxt = sT && eT ? `${sT}–${eT}` : (sT || (eT ? 'until '+eT : ''));
           else if(entry.spanPos==='start') timeTxt = sT;
           else if(entry.spanPos==='end') timeTxt = eT ? 'until '+eT : '';
-          const label = `${timeTxt ? timeTxt+' - ' : ''}${calEventLabel(ev)}${ev.title ? ' - '+ev.title : ''}${entry.age!=null ? ' - '+entry.age : ''}`;
+          const label = `${timeTxt ? timeTxt+' - ' : ''}${calEventLabel(ev)}${calEventOwnTitle(ev) ? ' - '+calEventOwnTitle(ev) : ''}${entry.age!=null ? ' - '+entry.age : ''}`;
           // A multi-day event's bar bridges the small gap between day cells
           // so it reads as one continuous strip rather than separate chips.
           const connectsLeft = (entry.spanPos==='mid'||entry.spanPos==='end') && col!==0;
@@ -3610,7 +3612,7 @@ function openCalEventModal(id, prefillDate){
   const ev = id ? (db.calendarEvents||[]).find(x=>x.id===id) : null;
   $('calEventModalTitle').textContent = ev ? 'Edit event' : 'New calendar event';
   $('fCalEvType').value = ev ? (ev.type||'') : '';
-  $('fCalEvTitle').value = ev ? ev.title : '';
+  $('fCalEvTitle').value = ev ? calEventOwnTitle(ev) : '';
   $('fCalEvDate').value = ev ? dateOnlyIsoToParts(toDayKey(ev.date)) : (prefillDate ? dateOnlyIsoToParts(prefillDate) : '');
   $('fCalEvTime').value = ev ? toTimeHM(ev.time) : '';
   $('fCalEvEndDate').value = ev && ev.endDate ? dateOnlyIsoToParts(toDayKey(ev.endDate)) : '';
@@ -4133,7 +4135,8 @@ $('calEventForm').addEventListener('submit', (e)=>{
   const data = {
     kind: 'event',
     type,
-    title: $('fCalEvTitle').value.trim(),
+    // The sheet fills an empty title with "Event", so a blank one is saved as the type.
+    title: $('fCalEvTitle').value.trim() || type,
     date: isoDate,
     time,
     endDate: isoEnd,
