@@ -196,7 +196,7 @@
   function base(slot){ return slot.replace(' 2', ''); }
   var KEY = 'diablo-v1', state = {primary:'lr', picks:['bo','tg','dd','dpo'], demon:'hulk', rate:1, gear:{}, own:[]};
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-  var SHEET_URL = ''; // apps script web app link
+  var SHEET_URL = 'https://script.google.com/macros/s/AKfycbx__eyYmj1zf76uwHYQvxtHa6dxuKSsAqfirfFYE1fCLJ_blUpCQyBDZwzDrh_DUo8obA/exec'; // apps script web app link
   var sync;
   function store(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   function save(){ store(); sync.changed(); }
