@@ -29,6 +29,8 @@
   input[type=text]:focus{outline:none;border-color:var(--accent-dark)}
   button{font-family:inherit;cursor:pointer;color:var(--ink)}
   .add{background:var(--pink);border:1px solid var(--accent-dark);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600}
+  #search{display:block;width:100%;margin-top:8px;font-family:inherit;font-size:16px;color:var(--ink);padding:10px 16px;text-transform:none}
+  #search::placeholder{text-transform:lowercase}
   .summary{font-size:13px;color:var(--ink-soft);margin:6px 0 10px}
   .item{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:8px}
   .item.done{background:var(--ok-bg)}
@@ -55,6 +57,7 @@
       <input type="text" id="input" placeholder="add a thing..." autocomplete="off" aria-label="name of the thing">
       <button class="add" type="submit">add</button>
     </form>
+    <input type="search" id="search" placeholder="search things..." autocomplete="off" aria-label="search things">
   </div>
   <div class="summary" id="summary"></div>
   <div id="list"></div>
@@ -63,7 +66,7 @@
 (function(){
   var KEY = 'todolist-v1', items = [];
   try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
-  var list = document.getElementById('list'), input = document.getElementById('input');
+  var list = document.getElementById('list'), input = document.getElementById('input'), search = document.getElementById('search');
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) { alert('could not save on this device'); } }
   function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === 'button') n.type = 'button'; return n; }
   function chip(item, field, icon, off, on){
@@ -76,7 +79,10 @@
   function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px'; }
   function render(){
     list.textContent = '';
+    var q = search.value.trim().toLowerCase(), shown = 0;
     items.forEach(function(item, i){
+      if (q && (item.name + ' ' + (item.desc || '')).toLowerCase().indexOf(q) < 0) return;
+      shown++;
       var card = el('div', 'item' + (item.packed ? ' done' : '')), row = el('div', 'row'), checks = el('div', 'checks');
       var name = el('button', 'name', item.name), del = el('button', 'x', '×');
       name.title = 'tap to rename';
@@ -95,7 +101,7 @@
       list.append(card);
     });
     list.querySelectorAll('.desc').forEach(grow);
-    if (!items.length) list.append(el('div', 'empty', 'nothing on the list yet'));
+    if (!shown) list.append(el('div', 'empty', items.length ? 'no matches' : 'nothing on the list yet'));
     var count = function(f){ return items.filter(function(x){ return x[f]; }).length; };
     document.getElementById('summary').textContent = items.length ? '🛒 bought ' + count('bought') + '/' + items.length + ' · 🧳 in luggage ' + count('packed') + '/' + items.length : '';
   }
@@ -104,8 +110,9 @@
     var v = input.value.trim();
     if (!v) return;
     items.push({ name: v, bought: false, packed: false });
-    input.value = ''; save(); render(); input.focus();
+    input.value = ''; search.value = ''; save(); render(); input.focus();
   };
+  search.oninput = render;
   render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){});
 })();
