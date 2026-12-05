@@ -6,7 +6,7 @@
    Visit any page once while online and every page is saved for offline use. */
 const CACHE = 'sds-v1';
 const PAGES = ['/', '/index.html', '/nav.html', '/samsamsam.html', '/freestep.html', '/dnf.html', '/dnfonline.html',
-  '/dutch.html', '/strap.html', '/calculator.html', '/comp.html', '/pb.html', '/split.html', '/todolist.html', '/diablo.html', '/theme.css', '/pull.js', '/sheetsync.js'];
+  '/dutch.html', '/strap.html', '/calculator.html', '/comp.html', '/pb.html', '/split.html', '/todolist.html', '/theme.css', '/pull.js', '/sheetsync.js'];
 const CDN = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|esm\.run|unpkg\.com|cdn\.tailwindcss\.com|code\.jquery\.com)$/;
 
 async function put(cache, url, req) {
