@@ -463,11 +463,27 @@ function doPost(e) {
     return out;
   }
   // ---------------- screenshot -> list ----------------
-  async function processFile(file){
+  // When the screenshot was taken: the date saved inside the picture, else the date
+  // in its file name, else the file's own date (a pasted picture only has "now").
+  function localTime(m){
+    const d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    return (+m[1] >= 2000 && !isNaN(d)) ? d.getTime() : 0;
+  }
+  function timeInText(head, name){
+    const inside = head.match(/(?:DateCreated|DateTimeOriginal)[>="' ]+(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/)
+      || head.match(/(20\d\d):([01]\d):([0-3]\d) ([0-2]\d):([0-5]\d):([0-5]\d)/);
+    const named = String(name||'').match(/(20\d\d)[-_.]?([01]\d)[-_.]?([0-3]\d)(?:[-_. T]|\sat\s)+([0-2]\d)[-_.:h]?([0-5]\d)[-_.:m]?([0-5]\d)/);
+    return (inside && localTime(inside)) || (named && localTime(named)) || 0;
+  }
+  async function shotTime(file){
+    let head = '';
+    try{ head = new TextDecoder('latin1').decode(await file.slice(0, 262144).arrayBuffer()); }catch(e){}
+    return timeInText(head, file.name) || file.lastModified || Date.now();
+  }
+
+  async function processFile(file, takenAt){
     if(!file || !/^image\//.test(file.type)) return;
-    if(state.busy){ setStatus('Still working on the last screenshot — one moment.', 'err'); return; }
     state.busy = true;
-    $('drop').style.pointerEvents = 'none';
     try{
       const { img, url } = await loadImage(file);
       $('previewImg').src = url; $('preview').classList.add('on');
@@ -497,8 +513,7 @@ function doPost(e) {
 
       setStatus('Translating…');
       const tr = await translateTexts(fresh);
-      const now = new Date().toISOString();
-      const added = fresh.map((s, i) => ({ id: uid(), dutch: s, english: tr[i] || '', added_at: now }));
+      const added = fresh.map((s, i) => ({ id: uid(), dutch: s, english: tr[i] || '', added_at: new Date(takenAt + i).toISOString() }));
       state.items = added.concat(state.items);
       saveLocal(); renderList();
 
@@ -518,10 +533,18 @@ function doPost(e) {
       setStatus('Something went wrong: ' + (err && err.message ? err.message : err), 'err');
     }finally{
       state.busy = false;
-      $('drop').style.pointerEvents = '';
     }
   }
-  async function processFiles(files){ for(const f of files){ await processFile(f); } }
+  // Screenshots wait their turn (none get dropped), each batch oldest first.
+  let queue = Promise.resolve();
+  function processFiles(files){
+    const timed = Promise.all(files.filter(Boolean).map(async f => ({ f, t: await shotTime(f) })));
+    queue = queue.then(async () => {
+      const list = (await timed).sort((a, b) => a.t - b.t || a.f.name.localeCompare(b.f.name, undefined, { numeric: true }));
+      for(const x of list){ await processFile(x.f, x.t); }
+    }).catch(e => console.error(e));
+    return queue;
+  }
 
   // Fill in English for anything that was added while no translator was available.
   let translatingPending = false;
@@ -544,8 +567,10 @@ function doPost(e) {
   function renderList(){
     const q = keyOf($('search').value);
     const match = i => !q || keyOf(i.dutch).includes(q) || keyOf(i.english).includes(q);
-    const list = state.items.filter(i => match(i) && !i.learned);
-    const prev = state.items.filter(i => match(i) && i.learned);
+    // In screenshot order: earliest at the top.
+    const ordered = state.items.slice().sort((a, b) => String(a.added_at).localeCompare(String(b.added_at)));
+    const list = ordered.filter(i => match(i) && !i.learned);
+    const prev = ordered.filter(i => match(i) && i.learned);
     const nLearned = state.items.filter(i => i.learned).length;
     $('listCount').textContent = '(' + nLearned + ' of ' + state.items.length + ' learned)';
     const itemHtml = i => {
