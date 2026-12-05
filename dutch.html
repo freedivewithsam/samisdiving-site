@@ -298,6 +298,9 @@ function doPost(e) {
   function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function keyOf(s){ return String(s||'').toLowerCase().replace(/\s+/g,' ').trim(); }
+  // For spotting a sentence that's already translated: ignores capitals, accents,
+  // punctuation and spacing, plus the reader's usual i / l / 1 mix-up.
+  function dupKey(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[il1|]/g,'i').replace(/[^a-z0-9]/g,''); }
   function safeLS(){ try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return localStorage; }catch(e){ return null; } }
   const LS = safeLS();
   const ITEMS_KEY = 'dutch.items.v1', URL_KEY = 'dutch.sheetUrl.v1', DEL_KEY = 'dutch.pendingDel.v1';
@@ -482,15 +485,15 @@ function doPost(e) {
       setProgress(null);
       if(!sentences.length){ setStatus('No Dutch text found in that screenshot.', 'err'); return; }
 
-      const have = new Set(state.items.map(i => keyOf(i.dutch)));
+      const have = new Set(state.items.map(i => dupKey(i.dutch)));
       const fresh = [], seen = new Set();
       let dupes = 0;
       sentences.forEach(s => {
-        const k = keyOf(s);
+        const k = dupKey(s);
         if(have.has(k) || seen.has(k)){ dupes++; return; }
         seen.add(k); fresh.push(s);
       });
-      if(!fresh.length){ setStatus('Already in your list — nothing new to add.', 'ok'); return; }
+      if(!fresh.length){ setStatus('Already translated — not added again.', 'ok'); return; }
 
       setStatus('Translating…');
       const tr = await translateTexts(fresh);
