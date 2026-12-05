@@ -567,8 +567,8 @@ function doPost(e) {
   function renderList(){
     const q = keyOf($('search').value);
     const match = i => !q || keyOf(i.dutch).includes(q) || keyOf(i.english).includes(q);
-    // In screenshot order: earliest at the top.
-    const ordered = state.items.slice().sort((a, b) => String(a.added_at).localeCompare(String(b.added_at)));
+    // In screenshot order: newest at the top, oldest at the bottom.
+    const ordered = state.items.slice().sort((a, b) => String(b.added_at).localeCompare(String(a.added_at)));
     const list = ordered.filter(i => match(i) && !i.learned);
     const prev = ordered.filter(i => match(i) && i.learned);
     const nLearned = state.items.filter(i => i.learned).length;
