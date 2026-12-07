@@ -3506,7 +3506,7 @@ function buildRentalPicker(){
   $('spRentalPicker').innerHTML = RENTAL_ITEMS.map((it,i)=>`
     <div style="display:flex;align-items:center;gap:10px;margin:6px 0 10px">
       <label style="display:flex;align-items:center;gap:10px;flex:1;margin:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500">
-        <input type="checkbox" data-rent="${i}" style="width:22px;height:22px;flex:none;margin:0">
+        <input type="checkbox" data-rent="${i}" style="width:24px;height:24px;flex:none;margin:0;padding:0;-webkit-appearance:checkbox;appearance:checkbox;accent-color:var(--accent,#c0675a)">
         <span>${esc(it.name)} <span style="color:var(--ink-soft);font-weight:400">${money(it.price)}/day</span></span>
       </label>
       <input type="text" inputmode="numeric" data-rent-days="${i}" value="1" disabled aria-label="${esc(it.name)} days" style="width:64px;flex:none;text-align:center">
