@@ -562,7 +562,13 @@ header.app{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;
         <div><label for="fSpPrice">Session price (IDR)</label><input id="fSpPrice" type="number" min="0" step="1"></div>
       </div>
       <div class="field-row">
-        <div><label for="fSpRentalItem">Equipment rented</label><input id="fSpRentalItem" type="text" placeholder="e.g. fins, mask"></div>
+        <div>
+          <label>Equipment rented</label>
+          <input id="fSpRentalItem" type="hidden">
+          <div id="spRentalPicker"></div>
+        </div>
+      </div>
+      <div class="field-row">
         <div><label for="fSpRental">Rental fee (IDR)</label><input id="fSpRental" type="number" min="0" step="1"></div>
       </div>
       <div class="field-row">
@@ -3489,12 +3495,63 @@ function updateSpCalcBalance(){
   $('spCalcBalance').innerHTML = (price > 0 || due > 0) ? `${due < 0 ? 'Overpaid by' : 'Calculated balance'}: <b>${money(Math.abs(due))}</b>` : '';
 }
 ['fSpPrice','fSpRental','fSpDeposit'].forEach(id=> $(id).addEventListener('input', updateSpCalcBalance));
+/* Rental equipment: tick an item, set the days, and the rental fee fills in
+   (price per day x days, summed). Stored in the existing rentalItem text
+   ("Fins ×2d, Wetsuit ×1d") and rental total, so no backend change. */
+const RENTAL_ITEMS = [
+  {name:'Fins', price:50000},
+  {name:'Wetsuit', price:100000}
+];
+function buildRentalPicker(){
+  $('spRentalPicker').innerHTML = RENTAL_ITEMS.map((it,i)=>`
+    <div style="display:flex;align-items:center;gap:10px;margin:6px 0 10px">
+      <label style="display:flex;align-items:center;gap:10px;flex:1;margin:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500">
+        <input type="checkbox" data-rent="${i}" style="width:22px;height:22px;flex:none;margin:0">
+        <span>${esc(it.name)} <span style="color:var(--ink-soft);font-weight:400">${money(it.price)}/day</span></span>
+      </label>
+      <input type="text" inputmode="numeric" data-rent-days="${i}" value="1" disabled aria-label="${esc(it.name)} days" style="width:64px;flex:none;text-align:center">
+      <span style="font-size:14px;color:var(--ink-soft)">days</span>
+    </div>`).join('');
+}
+function setRentalPicker(text){
+  const picked = {};
+  String(text||'').split(',').forEach(part=>{
+    const m = part.trim().match(/^(.+?)\s*[×x]\s*(\d+)\s*d?$/i);
+    const name = (m ? m[1] : part).trim().toLowerCase();
+    const idx = RENTAL_ITEMS.findIndex(it=>it.name.toLowerCase()===name);
+    if(idx >= 0) picked[idx] = m ? Math.max(1, parseInt(m[2],10)) : 1;
+  });
+  RENTAL_ITEMS.forEach((it,i)=>{
+    const cb = document.querySelector(`[data-rent="${i}"]`), dy = document.querySelector(`[data-rent-days="${i}"]`);
+    cb.checked = picked[i] != null;
+    dy.disabled = !cb.checked;
+    dy.value = picked[i] != null ? picked[i] : 1;
+  });
+}
+function recalcRental(){
+  const parts = []; let total = 0;
+  RENTAL_ITEMS.forEach((it,i)=>{
+    const cb = document.querySelector(`[data-rent="${i}"]`), dy = document.querySelector(`[data-rent-days="${i}"]`);
+    dy.disabled = !cb.checked;
+    if(!cb.checked) return;
+    const days = Math.max(1, parseInt(dy.value,10)||1);
+    parts.push(`${it.name} ×${days}d`);
+    total += it.price * days;
+  });
+  $('fSpRentalItem').value = parts.join(', ');
+  $('fSpRental').value = total || '';
+  updateSpCalcBalance();
+}
+buildRentalPicker();
+$('spRentalPicker').addEventListener('input', recalcRental);
+$('spRentalPicker').addEventListener('change', recalcRental);
 function resetSessionPaymentForm(){
   editingSessionPaymentId = null;
   $('fSpName').value = '';
   $('fSpPrice').value = '';
   $('fSpRentalItem').value = '';
   $('fSpRental').value = '';
+  setRentalPicker('');
   $('fSpDeposit').value = '';
   $('fSpDepositDate').value = '';
   $('fSpBalance').value = '';
@@ -3549,6 +3606,7 @@ function editSessionPayment(paymentId){
   $('fSpPrice').value = e.price || '';
   $('fSpRentalItem').value = e.rentalItem || '';
   $('fSpRental').value = e.rental || '';
+  setRentalPicker(e.rentalItem);
   $('fSpDeposit').value = e.deposit || '';
   $('fSpDepositDate').value = e.depositDate ? fmtDateOnly(e.depositDate) : '';
   $('fSpBalance').value = e.balance || '';
