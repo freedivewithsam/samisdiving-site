@@ -4,8 +4,8 @@
    - Libraries & fonts from CDNs: saved the first time they load, then served from the device.
    - Never touched: Google Apps Script (your sheets), translation/API calls, YouTube, maps, WhatsApp.
    Visit any page once while online and every page is saved for offline use. */
-const CACHE = 'sds-v1';
-const PAGES = ['/', '/index.html', '/nav.html', '/samsamsam.html', '/freestep.html', '/dnf.html', '/dnfonline.html',
+const CACHE = 'sds-v2';
+const PAGES = ['/', '/index.html', '/nav.html', '/samschool.html', '/freestep.html', '/dnf.html', '/dnfonline.html',
   '/dutch.html', '/strap.html', '/calculator.html', '/comp.html', '/pb.html', '/split.html', '/todolist.html', '/theme.css', '/pull.js', '/sheetsync.js'];
 const CDN = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|esm\.run|unpkg\.com|cdn\.tailwindcss\.com|code\.jquery\.com)$/;
 
