@@ -3530,7 +3530,8 @@ function renderPaymentsModal(){
         <div class="sub">Price: <b>${money(e.price)}</b></div>
         ${e.rental || e.rentalItem ? `<div class="sub">Rental${e.rentalItem ? ' ('+esc(e.rentalItem)+')' : ''}: <b>${money(e.rental)}</b></div>` : ''}
         <div class="sub">Deposit: <b>${money(e.deposit)}</b>${e.depositDate ? ' — '+fmtDateOnly(e.depositDate) : ''}</div>
-        <div class="sub">Balance: <b>${money(e.balance)}</b>${e.balanceDate ? ' — '+fmtDateOnly(e.balanceDate) : ''}</div>
+        ${(e.balance||0) > 0 ? `<div class="sub">Balance paid: <b>${money(e.balance)}</b>${e.balanceDate ? ' — '+fmtDateOnly(e.balanceDate) : ''}</div>` : ''}
+        <div class="sub">Balance: <b>${money(Math.max(0, (e.price||0) + (e.rental||0) - (e.deposit||0) - (e.balance||0)))}</b></div>
       </div>
       <div class="acts">
         <button type="button" class="icon-btn" title="Edit session" data-action="edit-session-payment" data-payment="${e.id}">✏️</button>
