@@ -70,7 +70,7 @@ const PRODUCT_HEADERS = ['ID', 'Product Name', 'Color', 'Size', 'Width', 'Stock'
 const SALE_HEADERS = [
   'ID', 'Date', 'Product Name', 'Color', 'Size', 'Width', 'Quantity', 'Price', 'Updated At',
   'Customer', 'Amount Paid', 'Phone', 'Address', 'Kecamatan', 'Kabupaten',
-  'Postal Code', 'Province', 'Ship Cost', 'Ship Cost Actual', 'Group ID'
+  'Postal Code', 'Province', 'Ship Cost', 'Ship Cost Actual', 'Group ID', 'Order No'
 ];
 const DELETED_HEADERS = ['Type', 'ID', 'Deleted At'];
 const STOCKLOG_HEADERS = ['ID', 'Product ID', 'Type', 'Delta', 'Date'];
@@ -325,7 +325,7 @@ function readSales() {
   // Column 12 = Phone, 16 = Postal Code — both can legitimately start
   // with "0" (Indonesian mobile numbers, some postal codes) and must
   // never be auto-converted to a number.
-  const sheet = getSheet('Sales', SALE_HEADERS, [12, 16]);
+  const sheet = getSheet('Sales', SALE_HEADERS, [12, 16, 21]);
   const rows = sheet.getDataRange().getValues().slice(1);
   const sales = [];
   rows.forEach((row, idx) => {
@@ -359,7 +359,8 @@ function readSales() {
       province: (row[16] || '').toString(),
       shipCost: row[17] === '' || row[17] == null ? null : Number(row[17]),
       shipCostActual: row[18] === '' || row[18] == null ? null : Number(row[18]),
-      groupId: (row[19] || '').toString() || null
+      groupId: (row[19] || '').toString() || null,
+      orderNo: (row[20] || '').toString()
     });
   });
   return sales;
@@ -369,7 +370,7 @@ function writeSales(sales) {
   // Column 12 = Phone, 16 = Postal Code — both can legitimately start
   // with "0" (Indonesian mobile numbers, some postal codes) and must
   // never be auto-converted to a number.
-  const sheet = getSheet('Sales', SALE_HEADERS, [12, 16]);
+  const sheet = getSheet('Sales', SALE_HEADERS, [12, 16, 21]);
   const outRows = sales.map(s => [
     s.id || '', s.date || '', s.name || '', s.color || '', s.size || '', s.width || '', s.qty || 0,
     s.price == null ? '' : s.price,
@@ -377,7 +378,7 @@ function writeSales(sales) {
     s.phone || '', s.address || '', s.kecamatan || '', s.kabupaten || '',
     s.postalCode || '', s.province || '',
     s.shipCost == null ? '' : s.shipCost, s.shipCostActual == null ? '' : s.shipCostActual,
-    s.groupId || ''
+    s.groupId || '', s.orderNo || ''
   ]);
   clearBelowHeader(sheet);
   if (outRows.length) sheet.getRange(2, 1, outRows.length, SALE_HEADERS.length).setValues(outRows);
