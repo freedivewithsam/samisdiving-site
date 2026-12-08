@@ -7,19 +7,10 @@ function sheetSync(o){
   bar.style.cssText = 'margin:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:#4C6560';
   var status = document.createElement('span'); status.style.cssText = 'flex-basis:100%;order:1';
   var link = document.createElement('a'); link.href = o.sheet; link.target = '_blank'; link.rel = 'noopener';
-  link.className = 'ghost'; link.textContent = 'open google sheet'; link.style.cssText = 'padding:6px 14px;text-decoration:none';
-  var copy = document.createElement('button'); copy.type = 'button'; copy.className = 'ghost'; copy.textContent = 'copy backend code'; copy.style.padding = '6px 14px';
-  bar.append(status, link, copy);
+  link.setAttribute('data-backend', o.backend); link.className = 'ghost'; link.textContent = 'open google sheet'; link.style.cssText = 'padding:6px 14px;text-decoration:none';
+  bar.append(status, link);
   document.querySelector('.wrap header').after(bar); // under the title, like the other pages
   function say(t){ status.textContent = t; }
-
-  // fetched ahead of time: iphones only allow copying straight from the tap
-  var code = '';
-  fetch(o.backend).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ code = t; }).catch(function(){});
-  copy.onclick = function(){
-    if (!code) return say('code not loaded yet - try again online');
-    navigator.clipboard.writeText(code).then(function(){ say('backend code copied'); }, function(){ say('could not copy'); });
-  };
 
   var timer, busy = false;
   function later(ms){ clearTimeout(timer); timer = setTimeout(push, ms); }

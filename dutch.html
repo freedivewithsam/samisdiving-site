@@ -125,7 +125,7 @@ header.app{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;
     </div>
     <div class="header-actions">
       <span class="net" id="net">Offline</span>
-      <button class="btn btn-ghost btn-small" id="sheetBtn"><span class="sync-dot" id="syncDot"></span><span id="sheetBtnText">Connect sheet</span></button>
+      <button class="btn btn-ghost btn-small" id="sheetBtn" data-backend="/dutch_backend.txt" data-sheet="https://docs.google.com/spreadsheets/d/1bm92wG8bHQLFDbI36-dOptPmOPZSVhIRFXN3mW3akGU/edit"><span class="sync-dot" id="syncDot"></span><span id="sheetBtnText">Connect sheet</span></button>
       <button class="btn btn-ghost btn-small" id="syncBtn" style="display:none">Sync</button>
     </div>
   </header>
@@ -749,6 +749,7 @@ function doPost(e) {
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/dutch$/.test(r.scope))r.unregister()})}).catch(function(){});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){if(r.active&&navigator.onLine)r.active.postMessage('warm')}).catch(function(){})});}</script>
+<script src="/sheetpanel.js"></script>
 <script src="/pull.js"></script>
 </body>
 </html>

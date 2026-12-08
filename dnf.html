@@ -288,6 +288,7 @@
       <button id="manual-open-modal-btn">+ Manual entry</button>
       <button class="ghost" id="period-open-modal-btn">+ Log period</button>
       <button class="ghost" id="sheet-sync-now-btn">Sync now</button>
+      <button type="button" class="ghost" data-backend="/dnf_backend.txt" data-sheet="https://docs.google.com/spreadsheets/d/1a3IC8cMFVSFnatSjJjIpNAKT-vPSIAXrgHYfrPjZ00g/edit">Google Sheet</button>
       <a class="ghost" id="nav-back-btn" href="https://samisdiving.com/nav" style="display:inline-flex; align-items:center; text-decoration:none;">Nav</a>
     </div></div>
 
@@ -2020,6 +2021,7 @@ function jsonResponse_(obj){
   renderAll();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/dutch$/.test(r.scope))r.unregister()})}).catch(function(){});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){if(r.active&&navigator.onLine)r.active.postMessage('warm')}).catch(function(){})});}</script>
+<script src="/sheetpanel.js"></script>
 <script src="/pull.js"></script>
 </body>
 </html>
