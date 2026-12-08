@@ -696,4 +696,4 @@ function onOpen() {
     .addItem('Enable daily auto-refresh', 'enableDailyTaxRefresh')
     .addItem('Disable daily auto-refresh', 'disableDailyTaxRefresh')
     .addToUi();
-}
+}
