@@ -788,17 +788,58 @@ function doPost(e) {
     return (d.body.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function splitSentences(text){
-    return text.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý"‘'“])/).map(s => s.trim()).filter(s => s.split(' ').length >= 3);
+    const prot = text.replace(/\b(dr|prof|ir|mr|drs|bijv|nr|ca|vs|st)\./gi, m => m.replace('.', '\u0001'));
+    return prot.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý"‘'“])/).map(s => s.replace(/\u0001/g, '.').trim()).filter(s => s.split(' ').length >= 3);
   }
-  function storySentences(it){
-    let body = plainText(it.content || it.description || '')
+  const MIN_SENTENCES = 10, MAX_SENTENCES = 14;
+  function storySentences(it, fullBody){
+    let body = plainText(fullBody || it.content || it.description || '')
       .replace(/\[?(…|\.\.\.)\]?\s*$/, '').replace(/Het bericht .* verscheen eerst op .*$/i, '').trim();
     let parts = splitSentences(body);
     if(parts.length && !/[.!?]["”’']?$/.test(parts[parts.length - 1])) parts.pop(); // cut-off last sentence
     const title = plainText(it.title || '').replace(/\s+/g, ' ');
     const out = [];
     if(title) out.push(/[.!?]$/.test(title) ? title : title + '.');
-    return out.concat(parts).slice(0, 10);
+    return out.concat(parts).slice(0, MAX_SENTENCES);
+  }
+  // The RSS feeds only carry a short teaser, so open the real article page (through a CORS proxy)
+  // and read all its paragraphs.
+  const PROXIES = [
+    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+    u => 'https://corsproxy.io/?' + encodeURIComponent(u),
+    u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
+  ];
+  const JUNK = /lees ook|lees meer|cookie|abonneer|nieuwsbrief|volg ons|©|deel dit artikel|advertentie|bron:|foto:|beeld:/i;
+  function articleText(html){
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    let text = '';
+    doc.querySelectorAll('script[type="application/ld+json"]').forEach(sc => {
+      try{
+        const walk = o => { if(!o) return; if(Array.isArray(o)) return o.forEach(walk);
+          if(typeof o === 'object'){ if(typeof o.articleBody === 'string' && o.articleBody.length > text.length) text = o.articleBody; Object.values(o).forEach(v => { if(v && typeof v === 'object') walk(v); }); } };
+        walk(JSON.parse(sc.textContent));
+      }catch(e){}
+    });
+    if(text.length < 600){
+      const root = doc.querySelector('article') || doc.querySelector('[itemprop="articleBody"]') || doc.querySelector('main') || doc.body;
+      const ps = Array.from(root.querySelectorAll('p')).map(p => (p.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter(t => t.length > 40 && !JUNK.test(t));
+      const joined = ps.join(' ');
+      if(joined.length > text.length) text = joined;
+    }
+    return text.replace(/\s+/g, ' ').trim();
+  }
+  async function fetchArticle(url){
+    for(const mk of PROXIES){
+      try{
+        const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 12000);
+        const res = await fetch(mk(url), { signal: ctrl.signal }); clearTimeout(t);
+        if(!res.ok) continue;
+        const txt = articleText(await res.text());
+        if(txt.length > 400) return txt;
+      }catch(e){}
+    }
+    return '';
   }
   async function myMemory(text){
     const res = await fetch('https://api.mymemory.translated.net/get?langpair=nl%7Cen&q=' + encodeURIComponent(text));
@@ -822,11 +863,21 @@ function doPost(e) {
       let used = []; try{ used = JSON.parse(lsGet(NEWSLINKS_KEY, '[]')) || []; }catch(e){}
       let pool = [];
       results.forEach(r => { if(r.status === 'fulfilled' && r.value && r.value.status === 'ok') pool = pool.concat(r.value.items || []); });
-      const cands = pool.filter(it => it.link && !used.includes(it.link) && !POLITICS.test((it.title || '') + ' ' + plainText(it.description || '')))
-        .map(it => ({ it, s: storySentences(it) })).filter(x => x.s.length >= 3);
+      const cands = pool.filter(it => it.link && !used.includes(it.link) && !POLITICS.test((it.title || '') + ' ' + plainText(it.description || '')));
       if(!cands.length){ setNews(pool.length ? 'No new story right now — try again later.' : 'Could not reach the news feeds. Try again.', 'err'); return; }
-      const pick = cands[Math.floor(Math.random() * Math.min(cands.length, 6))];
-      used.push(pick.it.link); lsSet(NEWSLINKS_KEY, JSON.stringify(used.slice(-300)));
+      // shuffle, then open stories until one has at least 10 sentences
+      for(let i = cands.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [cands[i], cands[j]] = [cands[j], cands[i]]; }
+      let pick = null;
+      for(let k = 0; k < Math.min(cands.length, 8) && !pick; k++){
+        const it = cands[k];
+        setNews('Reading the full article (' + (k + 1) + ')…');
+        used.push(it.link);
+        let sn = storySentences(it, await fetchArticle(it.link));
+        if(sn.length < MIN_SENTENCES) sn = storySentences(it); // fallback: whatever the feed itself holds
+        if(sn.length >= MIN_SENTENCES) pick = { it, s: sn };
+      }
+      lsSet(NEWSLINKS_KEY, JSON.stringify(used.slice(-300)));
+      if(!pick){ setNews('Could not find a story with 10+ sentences right now — try again.', 'err'); return; }
 
       const have = new Set(state.items.map(i => dupKey(i.dutch)));
       const fresh = pick.s.filter(s => { const k = dupKey(s); if(have.has(k)) return false; have.add(k); return true; });
