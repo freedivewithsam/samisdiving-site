@@ -742,10 +742,42 @@ function doPost(e) {
   window.addEventListener('online', () => { updateNet(); syncWithSheet().then(translatePending); });
   window.addEventListener('offline', updateNet);
 
+  // ---------------- daily news ----------------
+  // /dutch_news.json gets a new day of short Dutch news (sentence + English) every day.
+  // Each sentence is added to the list once, and stays in the list/sheet afterwards
+  // (even if the file later drops old days). A sentence you delete doesn't come back.
+  const NEWS_KEY = 'dutch.newsSeen.v1';
+  async function loadNews(){
+    if(!online()) return;
+    try{
+      const res = await fetch('/dutch_news.json?_=' + Date.now(), { cache: 'no-store' });
+      if(!res.ok) return;
+      const j = await res.json();
+      let seen = []; try{ seen = JSON.parse(lsGet(NEWS_KEY, '[]')) || []; }catch(e){}
+      const seenSet = new Set(seen);
+      const have = new Set(state.items.map(i => dupKey(i.dutch)));
+      const added = [];
+      (j.days || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(day => {
+        const base = new Date(day.date + 'T09:00:00').getTime() || Date.now();
+        (day.sentences || []).forEach((s, n) => {
+          const id = 'news-' + String(day.date).replace(/-/g, '') + '-' + String(n + 1).padStart(2, '0');
+          if(seenSet.has(id)) return;
+          seenSet.add(id);
+          const k = dupKey(s[0]);
+          if(!k || have.has(k)) return;
+          have.add(k);
+          added.push({ id, dutch: s[0], english: s[1] || '', added_at: new Date(base + n * 1000).toISOString() });
+        });
+      });
+      lsSet(NEWS_KEY, JSON.stringify(Array.from(seenSet)));
+      if(added.length){ state.items = state.items.concat(added); saveLocal(); renderList(); }
+    }catch(e){ console.warn('news', e); }
+  }
+
   // ---------------- start ----------------
   state.sheetUrl = lsGet(URL_KEY, '') || CONFIG.SHEET_URL || '';
   updateSheetUi(); updateNet(); renderList();
-  if(state.sheetUrl) syncWithSheet().then(translatePending); else translatePending();
+  loadNews().then(() => { if(state.sheetUrl) return syncWithSheet().then(translatePending); translatePending(); });
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(/\/dutch$/.test(r.scope))r.unregister()})}).catch(function(){});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){if(r.active&&navigator.onLine)r.active.postMessage('warm')}).catch(function(){})});}</script>
