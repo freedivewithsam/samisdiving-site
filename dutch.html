@@ -139,6 +139,7 @@ header.app{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;
     <div class="preview" id="preview"><img id="previewImg" alt="Screenshot preview"></div>
     <div class="status" id="status"></div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="actions"><button class="btn btn-primary" id="newsBtn" type="button">New news</button><span class="status" id="newsStatus" style="margin:0"></span></div>
   </div>
 
   <h2 class="section">my list <span class="count" id="listCount"></span></h2>
@@ -773,6 +774,88 @@ function doPost(e) {
       if(added.length){ state.items = state.items.concat(added); saveLocal(); renderList(); }
     }catch(e){ console.warn('news', e); }
   }
+
+  // ---------------- "New news" button ----------------
+  // One tap: fetch a fresh short Dutch story (science, health, food, travel; no politics),
+  // split it into sentences, translate each, check each against a second translator,
+  // and add them to the list. Each story is only used once.
+  const NEWS_FEEDS = ['https://scientias.nl/feed/', 'https://www.nu.nl/rss/Gezondheid', 'https://www.nu.nl/rss/Wetenschap', 'https://www.nu.nl/rss/Reizen'];
+  const POLITICS = /kabinet|minister|tweede kamer|eerste kamer|partij|verkiezing|oorlog|politi|regering|premier|coalitie|oekra|gaza|isra[eë]l|trump|poetin|rusland|rechter|rechtbank|verdacht|aanhoud|moord|steek|schiet|brand|ongeluk|dood gevonden/i;
+  const NEWSLINKS_KEY = 'dutch.newsLinks.v1';
+  function setNews(msg, kind){ const el = $('newsStatus'); el.textContent = msg || ''; el.className = 'status' + (kind ? ' ' + kind : ''); el.style.margin = '0'; }
+  function plainText(html){
+    const d = new DOMParser().parseFromString('<div>' + String(html||'') + '</div>', 'text/html');
+    return (d.body.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function splitSentences(text){
+    return text.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý"‘'“])/).map(s => s.trim()).filter(s => s.split(' ').length >= 3);
+  }
+  function storySentences(it){
+    let body = plainText(it.content || it.description || '')
+      .replace(/\[?(…|\.\.\.)\]?\s*$/, '').replace(/Het bericht .* verscheen eerst op .*$/i, '').trim();
+    let parts = splitSentences(body);
+    if(parts.length && !/[.!?]["”’']?$/.test(parts[parts.length - 1])) parts.pop(); // cut-off last sentence
+    const title = plainText(it.title || '').replace(/\s+/g, ' ');
+    const out = [];
+    if(title) out.push(/[.!?]$/.test(title) ? title : title + '.');
+    return out.concat(parts).slice(0, 10);
+  }
+  async function myMemory(text){
+    const res = await fetch('https://api.mymemory.translated.net/get?langpair=nl%7Cen&q=' + encodeURIComponent(text));
+    const j = await res.json();
+    return (j && j.responseData && j.responseData.translatedText) || '';
+  }
+  function words(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2); }
+  function overlap(a, b){
+    const A = new Set(words(a)), B = new Set(words(b));
+    if(!A.size || !B.size) return 1;
+    let n = 0; A.forEach(w => { if(B.has(w)) n++; });
+    return n / Math.max(A.size, B.size);
+  }
+  async function newNews(){
+    const btn = $('newsBtn');
+    if(!online()){ setNews('You are offline.', 'err'); return; }
+    btn.disabled = true; setNews('Looking for fresh news…');
+    try{
+      const results = await Promise.allSettled(NEWS_FEEDS.map(u =>
+        fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u)).then(r => r.json())));
+      let used = []; try{ used = JSON.parse(lsGet(NEWSLINKS_KEY, '[]')) || []; }catch(e){}
+      let pool = [];
+      results.forEach(r => { if(r.status === 'fulfilled' && r.value && r.value.status === 'ok') pool = pool.concat(r.value.items || []); });
+      const cands = pool.filter(it => it.link && !used.includes(it.link) && !POLITICS.test((it.title || '') + ' ' + plainText(it.description || '')))
+        .map(it => ({ it, s: storySentences(it) })).filter(x => x.s.length >= 3);
+      if(!cands.length){ setNews(pool.length ? 'No new story right now — try again later.' : 'Could not reach the news feeds. Try again.', 'err'); return; }
+      const pick = cands[Math.floor(Math.random() * Math.min(cands.length, 6))];
+      used.push(pick.it.link); lsSet(NEWSLINKS_KEY, JSON.stringify(used.slice(-300)));
+
+      const have = new Set(state.items.map(i => dupKey(i.dutch)));
+      const fresh = pick.s.filter(s => { const k = dupKey(s); if(have.has(k)) return false; have.add(k); return true; });
+      if(!fresh.length){ setNews('Already in your list — tap again for another story.', 'ok'); return; }
+      setNews('Translating ' + fresh.length + ' sentences…');
+      const tr = await translateTexts(fresh);
+      setNews('Double-checking the translation…');
+      let flagged = 0;
+      const checks = await Promise.all(fresh.map((s, i) => myMemory(s).catch(() => '')));
+      const t0 = Date.now();
+      const added = fresh.map((s, i) => {
+        let en = tr[i] || checks[i] || '';
+        if(tr[i] && checks[i] && overlap(tr[i], checks[i]) < 0.4){ flagged++; }
+        return { id: uid(), dutch: s, english: en, added_at: new Date(t0 + i).toISOString() };
+      });
+      state.items = state.items.concat(added); saveLocal(); renderList();
+      let msg = 'Added ' + added.length + ' sentences at the bottom of your list (' + (pick.it.link.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + '). ';
+      msg += flagged ? flagged + ' translation' + (flagged === 1 ? '' : 's') + ' differ between two translators — worth a look.' : 'Both translators agree.';
+      if(state.sheetUrl){
+        try{ const r = await postJSON({ action: 'save', items: added }); if(!(r && r.ok)) msg += ' (Sheet said: ' + ((r && r.error) || 'error') + ')'; }
+        catch(err){ msg += ' Could not reach the sheet — it will sync later.'; }
+      }
+      setNews(msg, 'ok');
+      const last = document.querySelector('#saved .item:last-child'); if(last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }catch(e){
+      console.error(e); setNews('Something went wrong: ' + (e && e.message ? e.message : e), 'err');
+    }finally{ btn.disabled = false; }
+  }
+  $('newsBtn').addEventListener('click', newNews);
 
   // ---------------- start ----------------
   state.sheetUrl = lsGet(URL_KEY, '') || CONFIG.SHEET_URL || '';
