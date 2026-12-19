@@ -58,6 +58,8 @@
   .drop b{display:block;font-size:16px;margin-bottom:4px}
   .drop span{color:var(--ink-soft);font-size:13px}
   .drop input{display:none}
+  .textbox{margin-top:12px}
+  .textbox textarea{width:100%;resize:vertical;min-height:84px;line-height:1.4}
   select,input[type=text],textarea,input[type=search]{font-family:inherit;font-size:14px;color:var(--ink);background:#fff;border:1.5px solid var(--rose-line);border-radius:10px;padding:8px 10px;min-width:0;-webkit-appearance:none;appearance:none}
   select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent-dark)}
 
@@ -135,6 +137,10 @@ header.app{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;
       <b>Paste a screenshot here</b>
       <span>press Ctrl/Cmd + V anywhere on this page, drop an image, or tap to choose one</span>
       <input type="file" id="file" accept="image/*" multiple>
+    </div>
+    <div class="textbox">
+      <textarea id="txtIn" rows="4" placeholder="…or paste Dutch text here — it's translated sentence by sentence" aria-label="Dutch text to translate"></textarea>
+      <div class="actions" style="margin-top:8px"><button class="btn btn-primary btn-small" id="txtBtn" type="button">Translate text</button></div>
     </div>
     <div class="preview" id="preview"><img id="previewImg" alt="Screenshot preview"></div>
     <div class="status" id="status"></div>
@@ -547,6 +553,80 @@ function doPost(e) {
     return queue;
   }
 
+  // ---------------- pasted text -> list ----------------
+  // Dutch text is cut into sentences (a line wrapped mid-sentence is re-joined, a blank
+  // line or a finished line starts a new one), each sentence is translated, and the
+  // new ones go at the bottom of the list. Sentences already in the list are skipped.
+  function splitText(text){
+    const out = [];
+    String(text||'').replace(/\r/g,'').split(/\n\s*\n/).forEach(par => {
+      const chunks = []; let buf = '';
+      par.split('\n').map(l => l.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(l => {
+        if(buf && !/[.!?…:"”’')\]]$/.test(buf) && /^[a-zà-ÿ]/.test(l)) buf += ' ' + l;
+        else { if(buf) chunks.push(buf); buf = l; }
+      });
+      if(buf) chunks.push(buf);
+      chunks.forEach(c => {
+        c.replace(/\b(dr|prof|ir|mr|drs|bijv|nr|ca|vs|st|blz|enz)\./gi, m => m.replace('.', '\u0001'))
+          .replace(/([.!?…]+["”’')\]]*)\s+(?=[A-ZÀ-Ý0-9"‘'“(])/g, '$1\u0002')
+          .split('\u0002').forEach(s => {
+            s = s.replace(/\u0001/g, '.').replace(/^[-–—•*]\s*/, '').trim();
+            if(/[A-Za-zÀ-ÿ]{2,}/.test(s)) out.push(s);
+          });
+      });
+    });
+    return out.slice(0, 300);
+  }
+  async function translateChunked(arr, onProgress){
+    const out = [];
+    for(let i = 0; i < arr.length; i += 8){
+      out.push(...await translateTexts(arr.slice(i, i + 8)));
+      if(onProgress) onProgress(Math.min(arr.length, i + 8));
+    }
+    return out;
+  }
+  function processText(raw){
+    const sentences = splitText(raw);
+    if(!sentences.length){ setStatus('No Dutch text found to translate.', 'err'); return Promise.resolve(); }
+    queue = queue.then(async () => {
+      state.busy = true;
+      try{
+        const have = new Set(state.items.map(i => dupKey(i.dutch)));
+        const fresh = [], seen = new Set();
+        let dupes = 0;
+        sentences.forEach(s => {
+          const k = dupKey(s);
+          if(!k || have.has(k) || seen.has(k)){ dupes++; return; }
+          seen.add(k); fresh.push(s);
+        });
+        if(!fresh.length){ setStatus('Already translated — not added again.', 'ok'); return; }
+        setStatus('Translating ' + fresh.length + ' sentence' + (fresh.length === 1 ? '' : 's') + '…');
+        const tr = await translateChunked(fresh, n => setStatus('Translating… ' + n + ' of ' + fresh.length));
+        const t0 = Date.now();
+        const added = fresh.map((s, i) => ({ id: uid(), dutch: s, english: tr[i] || '', added_at: new Date(t0 + i).toISOString() }));
+        state.items = state.items.concat(added);
+        saveLocal(); renderList();
+        let msg = 'Added ' + added.length + ' sentence' + (added.length === 1 ? '' : 's') + (dupes ? ' (' + dupes + ' already in your list)' : '') + '.';
+        const untranslated = added.filter(i => !i.english).length;
+        if(untranslated) msg += ' ' + untranslated + ' still need translating — it will happen automatically once you\'re online.';
+        if(state.sheetUrl && online()){
+          try{ const r = await postJSON({ action: 'save', items: added }); if(!(r && r.ok)) msg += ' (Sheet said: ' + ((r && r.error) || 'error') + ')'; }
+          catch(err){ msg += ' Could not reach the sheet — it will sync later.'; }
+        } else if(state.sheetUrl){
+          msg += ' Will sync to your sheet when you\'re back online.';
+        }
+        setStatus(msg, untranslated ? '' : 'ok');
+        const last = document.querySelector('#saved .item:last-child'); if(last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }catch(err){
+        console.error(err);
+        setStatus('Something went wrong: ' + (err && err.message ? err.message : err), 'err');
+      }finally{
+        state.busy = false;
+      }
+    }).catch(e => console.error(e));
+    return queue;
+  }
+
   // Fill in English for anything that was added while no translator was available.
   let translatingPending = false;
   async function translatePending(){
@@ -592,7 +672,7 @@ function doPost(e) {
         <div class="en${i.english ? '' : ' pending'}">${i.english ? esc(i.english) : 'waiting to be translated…'}</div>
       </div>`;
     };
-    $('saved').innerHTML = list.length ? list.map(itemHtml).join('') : '<div class="empty">' + (!state.items.length ? 'Nothing here yet — paste a screenshot above.' : (nLearned === state.items.length && !q ? 'All sentences learned.' : 'No matches.')) + '</div>';
+    $('saved').innerHTML = list.length ? list.map(itemHtml).join('') : '<div class="empty">' + (!state.items.length ? 'Nothing here yet — paste a screenshot or Dutch text above.' : (nLearned === state.items.length && !q ? 'All sentences learned.' : 'No matches.')) + '</div>';
     const tg = $('prevToggle');
     tg.style.display = prev.length ? '' : 'none';
     tg.textContent = (state.showPrev ? 'Hide' : 'Show') + ' previous sentences (' + prev.length + ')';
@@ -737,8 +817,15 @@ function doPost(e) {
     if(e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
     const files = [];
     Array.from((e.clipboardData && e.clipboardData.items) || []).forEach(it => { if(it.kind === 'file' && /^image\//.test(it.type)) files.push(it.getAsFile()); });
-    if(files.length){ e.preventDefault(); processFiles(files); }
+    if(files.length){ e.preventDefault(); processFiles(files); return; }
+    // plain text pasted anywhere on the page gets translated too
+    const txt = e.clipboardData && e.clipboardData.getData('text/plain');
+    if(txt && txt.trim()){ e.preventDefault(); processText(txt); }
   });
+  // the text box: pasting translates straight away; typed text uses the button
+  const txtIn = $('txtIn');
+  txtIn.addEventListener('paste', () => setTimeout(() => { const t = txtIn.value; if(t.trim()){ txtIn.value = ''; processText(t); } }, 0));
+  $('txtBtn').addEventListener('click', () => { const t = txtIn.value; if(!t.trim()){ setStatus('Paste or type some Dutch text first.', 'err'); return; } txtIn.value = ''; processText(t); });
   function updateNet(){ $('net').classList.toggle('off', !online()); }
   window.addEventListener('online', () => { updateNet(); syncWithSheet().then(translatePending); });
   window.addEventListener('offline', updateNet);
